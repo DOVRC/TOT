@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LoaderCircle, Upload } from 'lucide-react';
+import {
+  assessImageQualityDeterministic,
+  buildAdaptiveProgressReport,
+  buildCaptureInstructions,
+  sampleMeanLuminance,
+  type AdaptiveProgressReport,
+  type ImageQualityReport,
+} from '../domain/adaptive-learning';
 import { origamiCraneFixture } from '../domain/fixtures/origami-crane';
 import { precisionDiagonalFoldSkillFixture } from '../domain/fixtures/precision-diagonal-fold-skill';
 import type { CriterionAssessmentStatus, PracticeFeedback, Skill } from '../domain/schemas';
+import { AdaptiveProgressPanel } from '../features/apprentice/AdaptiveProgressPanel';
 import { SkillCardViewer } from '../features/master-studio/SkillCardViewer';
 import { InferenceMeta } from '../features/master-studio/InferenceMeta';
 import {
@@ -91,6 +100,7 @@ export function ApprenticePage() {
   const [askResult, setAskResult] = useState<SkillExplanation | null>(null);
   const [askSource, setAskSource] = useState<InferenceSource | null>(null);
   const [askLatency, setAskLatency] = useState<number | null>(null);
+  const [imageQuality, setImageQuality] = useState<ImageQualityReport | null>(null);
 
   async function refreshHistory(nextSkill: Skill, nextStepId: string) {
     const entries = await listAttemptHistory(nextSkill.id, nextStepId);
@@ -138,13 +148,50 @@ export function ApprenticePage() {
   const title = useMemo(() => skill?.title ?? 'Skill Card', [skill]);
   const activeStep = skill?.steps[stepIndex];
 
+  const captureInstructions = useMemo(
+    () => (activeStep ? buildCaptureInstructions(activeStep) : []),
+    [activeStep],
+  );
+
+  const adaptiveReport: AdaptiveProgressReport | null = useMemo(() => {
+    if (!skill || !activeStep) return null;
+    return buildAdaptiveProgressReport({ skill, step: activeStep, history });
+  }, [skill, activeStep, history]);
+
   async function onPracticePhoto(file: File | null) {
     if (!file || !skill || !activeStep) return;
     setBusy(true);
     setError(null);
     setFeedback(null);
     setComparison(null);
+    setImageQuality(null);
     try {
+      const bitmap = await createImageBitmap(file);
+      let meanLuminance: number | undefined;
+      try {
+        meanLuminance = await sampleMeanLuminance(bitmap);
+      } catch {
+        meanLuminance = undefined;
+      }
+      const quality = assessImageQualityDeterministic({
+        width: bitmap.width,
+        height: bitmap.height,
+        meanLuminance,
+      });
+      bitmap.close();
+      setImageQuality(quality);
+      if (!quality.ok && !manualMode) {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(URL.createObjectURL(file));
+        setError(
+          `Image quality check failed (not a technique judgment): ${quality.issues
+            .filter((i) => i.severity === 'FAIL')
+            .map((i) => i.message)
+            .join(' ')}`,
+        );
+        return;
+      }
+
       const stored = await storePracticePhotograph(file);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(file));
@@ -401,25 +448,15 @@ export function ApprenticePage() {
             Upload a JPEG/PNG of your attempt for step <strong>{activeStep.title}</strong>. The
             photograph stays in IndexedDB on this device (<code>neverSync</code>).
           </p>
-          <div className="rounded-xl bg-[var(--surface)] p-3 text-sm space-y-2">
-            <p className="font-medium">Capture guidance (before you shoot)</p>
-            <ul className="list-disc pl-5 muted space-y-1">
-              {activeStep.acceptanceCriteria
-                .filter((c) => c.expertApproved && !c.unverifiable)
-                .map((c) => (
-                  <li key={c.id}>
-                    <strong>{c.description}:</strong> {c.captureGuidance || c.observableEvidence}
-                    {(c.requiredVisibleFeatures?.length ?? 0) > 0
-                      ? ` · Need visible: ${c.requiredVisibleFeatures!.join(', ')}`
-                      : ''}
-                  </li>
-                ))}
-            </ul>
-            <p className="text-xs muted">
-              Insufficient evidence is not a pass. If corners, outline, or crease are obscured,
-              recapture rather than forcing an assessment.
-            </p>
-          </div>
+          <AdaptiveProgressPanel
+            report={adaptiveReport}
+            captureInstructions={captureInstructions}
+            imageQuality={imageQuality}
+          />
+          <p className="text-xs muted">
+            Insufficient evidence is not a pass. If required landmarks are obscured, recapture
+            rather than forcing an assessment. Image-quality checks are not technique judgments.
+          </p>
           <p className="text-xs muted">
             Gemini Nano / Prompt API status: <strong>{nanoStatus}</strong>
           </p>

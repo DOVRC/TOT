@@ -50,15 +50,21 @@ describe('security boundaries', () => {
     expect([401, 503]).toContain(publish.statusCode);
   });
 
-  it('returns public skill list without fabricating catalog entries', async () => {
+  it('returns public skill list or explicit 503 when Admin catalog unavailable', async () => {
     const response = await app.inject({
       method: 'GET',
       url: '/api/v1/skills',
     });
-    expect(response.statusCode).toBe(200);
+    // 200 = real catalog read; 503 = unavailable (never pretend empty catalog on failure)
+    expect([200, 503]).toContain(response.statusCode);
     const body = response.json();
-    expect(Array.isArray(body.items)).toBe(true);
-    expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+    if (response.statusCode === 200) {
+      expect(Array.isArray(body.items)).toBe(true);
+      expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+    } else {
+      expect(body.error?.code).toBe('SERVICE_UNAVAILABLE');
+      expect(body.error?.details?.source).toBe('unavailable');
+    }
   }, 10_000);
 
   it('returns 404 for unknown public skill id without leaking drafts', async () => {

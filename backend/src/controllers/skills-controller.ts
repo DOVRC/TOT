@@ -48,6 +48,21 @@ export async function listSkillsHandler(request: FastifyRequest, reply: FastifyR
     cursor: query.data.cursor,
   });
 
+  if (result.source === 'unavailable') {
+    throw new AppError({
+      message:
+        'Public skill catalog temporarily unavailable (Firebase Admin credentials or Firestore read failed). This is not an empty catalog.',
+      statusCode: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      details: {
+        persistenceAvailable: false,
+        source: result.source,
+        authoritativeWritePath: 'frontend_firestore_client',
+      },
+      expose: true,
+    });
+  }
+
   return reply.code(200).send({
     items: result.items,
     nextCursor: result.nextCursor,
@@ -56,10 +71,7 @@ export async function listSkillsHandler(request: FastifyRequest, reply: FastifyR
       persistenceAvailable: result.persistenceAvailable,
       source: result.source,
       authoritativeWritePath: 'frontend_firestore_client',
-      note:
-        result.source === 'unavailable'
-          ? 'Firebase Admin not configured; returning empty public catalog. Community Library uses client Firestore.'
-          : 'Public published skills only. Private drafts and learner history are never exposed.',
+      note: 'Public published skills only. Private drafts and learner history are never exposed.',
     },
   });
 }

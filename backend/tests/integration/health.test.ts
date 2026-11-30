@@ -40,11 +40,15 @@ describe('health and status endpoints', () => {
     });
   });
 
-  it('returns bounded public skill list without fabricating entries', async () => {
+  it('returns bounded public skill list or explicit 503 when unavailable', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/skills' });
-    expect(response.statusCode).toBe(200);
-    const body = response.json();
-    expect(Array.isArray(body.items)).toBe(true);
-    expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+    expect([200, 503]).toContain(response.statusCode);
+    if (response.statusCode === 200) {
+      const body = response.json();
+      expect(Array.isArray(body.items)).toBe(true);
+      expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+    } else {
+      expect(response.json().error?.code).toBe('SERVICE_UNAVAILABLE');
+    }
   }, 10_000);
 });
