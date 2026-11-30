@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.env.local
+.env
+*.log
+tests
+vitest.config.ts
+eslint.config.js
+.git
+Dockerfile
+.dockerignore
+README.md
+**/*.test.ts
+serviceAccount*.json
+*-firebase-adminsdk-*.json

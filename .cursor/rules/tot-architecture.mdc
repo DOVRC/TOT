@@ -1,0 +1,21 @@
+---
+description: TOT independent architecture and hybrid AI invariants
+alwaysApply: true
+---
+
+# TOT Agent Rules
+
+- Product name is **TOT** (Transfer of Techniques). Never use TacitLoop, TOTH, or FieldMind.
+- Keep `frontend/` and `backend/` independently installable, buildable, runnable, and deployable.
+- Do not create a root npm workspace that couples dependency installation.
+- Do not import frontend implementation into backend or vice versa.
+- Firebase AI Logic hybrid inference runs in the frontend only. Never route Gemini Nano / local inference through the backend.
+- Private practice photographs are `PRIVATE_LOCAL_ONLY` and must use `ONLY_ON_DEVICE` with no cloud fallback.
+- Do not upload private images to backend, Firestore, Storage, or analytics.
+- Verify Firebase SDK methods against the installed package before use. Do not invent APIs.
+- Prefer real Firebase AI Logic calls in product code. Mocks are test/fixture only and must be labeled.
+- Do not fabricate inference success, Gemini Nano availability, or test results.
+- Do not commit secrets, `.env.local`, service account keys, or App Check debug tokens.
+- Do not enable billing or provision paid cloud resources without explicit authorization.
+- Update tests and `docs/PROJECT_STATUS.md` when behavior or phase status changes.
+- Skill endpoints that are unfinished must return explicit 501 responses, never fake success.

@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: TOT Backend API
+  version: 0.1.0
+  description: >
+    Independent Fastify API for TOT skill publication, authorization, and synchronization.
+    Local AI inference is never proxied through this API.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development
+paths:
+  /health/live:
+    get:
+      operationId: getLiveHealth
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthLive'
+  /health/ready:
+    get:
+      operationId: getReadyHealth
+      summary: Readiness probe
+      responses:
+        '200':
+          description: Service is ready or degraded but serving diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReady'
+        '503':
+          description: Service is not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReady'
+  /api/v1/status:
+    get:
+      operationId: getStatus
+      summary: Public service status
+      responses:
+        '200':
+          description: Status payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+  /api/v1/skills:
+    get:
+      operationId: listSkills
+      summary: List public skills
+      description: Pending implementation. Returns 501 until Phase 4.
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      operationId: createSkill
+      summary: Create a skill draft
+      description: Pending implementation. Requires Firebase Auth + App Check.
+      security:
+        - bearerAuth: []
+          appCheck: []
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/skills/{id}:
+    get:
+      operationId: getSkill
+      summary: Get skill by id
+      parameters:
+        - $ref: '#/components/parameters/SkillId'
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    patch:
+      operationId: patchSkill
+      summary: Patch skill metadata
+      parameters:
+        - $ref: '#/components/parameters/SkillId'
+      security:
+        - bearerAuth: []
+          appCheck: []
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/skills/{id}/publish:
+    post:
+      operationId: publishSkill
+      summary: Publish a skill version
+      parameters:
+        - $ref: '#/components/parameters/SkillId'
+      security:
+        - bearerAuth: []
+          appCheck: []
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/skills/{id}/versions:
+    get:
+      operationId: listSkillVersions
+      summary: List skill versions
+      parameters:
+        - $ref: '#/components/parameters/SkillId'
+      responses:
+        '501':
+          description: Not implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
+    appCheck:
+      type: apiKey
+      in: header
+      name: X-Firebase-AppCheck
+  parameters:
+    SkillId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    HealthLive:
+      type: object
+      required: [status, service, timestamp]
+      properties:
+        status:
+          const: ok
+        service:
+          const: tot-backend
+        timestamp:
+          type: string
+          format: date-time
+    HealthReady:
+      type: object
+      required: [status, service, checks, timestamp]
+      properties:
+        status:
+          enum: [ready, degraded, not_ready]
+        service:
+          const: tot-backend
+        checks:
+          type: object
+          required: [configuration, firebaseAdmin, persistence]
+          properties:
+            configuration:
+              enum: [ok, missing]
+            firebaseAdmin:
+              enum: [ok, unavailable, not_configured]
+            persistence:
+              enum: [ok, unavailable, not_configured]
+        timestamp:
+          type: string
+          format: date-time
+    Status:
+      type: object
+      required:
+        [service, version, apiVersion, environment, firebaseConfigured, persistenceMode, skillEndpoints, timestamp]
+      properties:
+        service:
+          const: tot-backend
+        version:
+          type: string
+        apiVersion:
+          const: v1
+        environment:
+          type: string
+        firebaseConfigured:
+          type: boolean
+        persistenceMode:
+          enum: [firestore, unconfigured]
+        skillEndpoints:
+          const: pending
+        timestamp:
+          type: string
+          format: date-time
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+            details: {}

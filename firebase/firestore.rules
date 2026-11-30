@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Default deny. Privileged writes are expected through the verified backend
+    // using Firebase Admin SDK. Clients may read published public skill metadata only.
+    match /skills/{skillId} {
+      allow read: if resource.data.visibility == 'public'
+        && resource.data.publicationStatus == 'published';
+      allow write: if false;
+
+      match /versions/{versionId} {
+        allow read: if get(/databases/$(database)/documents/skills/$(skillId)).data.visibility == 'public'
+          && get(/databases/$(database)/documents/skills/$(skillId)).data.publicationStatus == 'published';
+        allow write: if false;
+      }
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

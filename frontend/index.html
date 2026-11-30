@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icons/tot-mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#151515" />
+    <meta
+      name="description"
+      content="TOT — Transfer of Techniques. Don't just preserve knowledge. Preserve the ability to do."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>TOT — Transfer of Techniques</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!--
+      Localhost-only App Check debug activation.
+      Must run before the app bundle imports Firebase App Check / AI Logic.
+      Setting `true` makes the SDK print a debug token in DevTools once.
+      Never assign a concrete debug token string here.
+    -->
+    <script>
+      (function () {
+        var host = location.hostname;
+        if (host === 'localhost' || host === '127.0.0.1') {
+          self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+        }
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

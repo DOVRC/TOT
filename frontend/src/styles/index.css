@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+
+:root {
+  --obsidian: #151515;
+  --ivory: #f5f0e6;
+  --gold: #b99a5e;
+  --gold-soft: #d4c19a;
+  --surface: #ebe4d6;
+  --surface-strong: #dfd5c2;
+  --ink-muted: #5c564c;
+  --success: #2f6b4f;
+  --danger: #8f3d3d;
+  --focus: #b99a5e;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Source Sans 3', 'Segoe UI', sans-serif;
+  color: var(--obsidian);
+  background:
+    radial-gradient(circle at top left, rgba(185, 154, 94, 0.18), transparent 28%),
+    linear-gradient(160deg, #f7f2e9 0%, #ebe3d4 45%, #e4dccb 100%);
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+a {
+  text-decoration: none;
+}
+
+.nav-link-idle {
+  color: var(--obsidian);
+  background: transparent;
+}
+
+.nav-link-idle:hover {
+  background: var(--surface);
+}
+
+.nav-link-active {
+  color: #f5f0e6;
+  background: #151515;
+}
+
+.nav-link-active .nav-link-icon {
+  color: #f5f0e6;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: color-mix(in srgb, white 72%, var(--ivory));
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.status-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-fade-rise {
+  animation: fade-rise 420ms ease-out both;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}

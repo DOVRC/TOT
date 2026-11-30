@@ -1,0 +1,63 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+
+export function OverviewPage() {
+  return (
+    <div className="mx-auto max-w-5xl animate-fade-rise space-y-10">
+      <header className="space-y-4">
+        <p className="text-xs uppercase tracking-[0.22em] text-[var(--gold)]">
+          Knowledge beyond words
+        </p>
+        <h1 className="font-display text-5xl md:text-6xl leading-tight">
+          Capture how a skill is done — and how to know it was done well.
+        </h1>
+        <p className="max-w-2xl text-lg muted leading-relaxed">
+          TOT helps experts turn correct and incorrect examples into portable Skill Cards.
+          Apprentices practice privately with on-device visual feedback, even when the backend is
+          offline.
+        </p>
+      </header>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <Link
+          to="/master-studio"
+          className="panel rounded-2xl p-6 transition hover:border-[var(--gold)]"
+        >
+          <p className="text-xs uppercase tracking-[0.18em] muted">Phase 2 workflow</p>
+          <h2 className="font-display mt-2 text-3xl">Master Studio</h2>
+          <p className="mt-3 muted text-sm leading-relaxed">
+            Capture contrastive examples, review on-device observations, authorize cloud synthesis,
+            and save portable Skill Cards.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium">
+            Open Master Studio <ArrowRight size={16} />
+          </span>
+        </Link>
+
+        <Link
+          to="/diagnostics"
+          className="panel rounded-2xl p-6 transition hover:border-[var(--gold)]"
+        >
+          <p className="text-xs uppercase tracking-[0.18em] muted">Hybrid feasibility</p>
+          <h2 className="font-display mt-2 text-3xl">AI Diagnostics</h2>
+          <p className="mt-3 muted text-sm leading-relaxed">
+            Validate Firebase AI Logic cloud, on-device, hybrid, and private visual inference paths.
+          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium">
+            Open diagnostics <ArrowRight size={16} />
+          </span>
+        </Link>
+      </section>
+
+      <section className="panel rounded-2xl p-6">
+        <h2 className="font-display text-2xl">Current product scope</h2>
+        <ul className="mt-4 grid gap-2 text-sm muted md:grid-cols-2">
+          <li>Phase 0–1 foundation and hybrid diagnostics</li>
+          <li>Master Studio end-to-end local creation</li>
+          <li>Local Skill Library and Apprentice viewer</li>
+          <li>Backend remains optional for private drafts</li>
+        </ul>
+      </section>
+    </div>
+  );
+}
