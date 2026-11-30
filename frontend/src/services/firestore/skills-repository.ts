@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import type { Skill } from '../../domain/schemas';
 import { getFirebaseRuntime } from '../firebase/app';
+import { getConsentDecision } from '../persistence/db';
 import { assertNoPrivatePayload, sanitizeSkillForFirestore } from './sanitize-skill';
 
 export type PublishedSkillMeta = {
@@ -56,6 +57,23 @@ export async function publishSkillToFirestore(params: {
 }): Promise<{ skillId: string; versionId: string }> {
   const uid = requireUid();
   const db = requireFirestore();
+
+  const consent = await getConsentDecision(params.publicationConsentId);
+  if (!consent || consent.subject !== 'skill_card_remote_publication') {
+    throw new Error('Valid skill_card_remote_publication consent is required.');
+  }
+  if (consent.invalidated) {
+    throw new Error('Publication consent was invalidated; create a new consent after edits.');
+  }
+  if (consent.contentVersion !== params.skill.contentVersion) {
+    throw new Error(
+      'Publication consent is bound to a different contentVersion; re-consent after Skill Card changes.',
+    );
+  }
+  if (consent.draftId !== params.skill.id) {
+    throw new Error('Publication consent skillId does not match the Skill Card being published.');
+  }
+
   const sanitized = sanitizeSkillForFirestore({
     ...params.skill,
     authorId: uid,

@@ -32,14 +32,20 @@ export async function createPublicationConsent(params: {
   const decidedAt = new Date().toISOString();
   const summary =
     'I authorize publishing this Skill Card metadata and immutable version to Firestore. No private photographs or practice assessments are included.';
-  const payloadPreview = JSON.stringify({
+  // Bind consent to exact Skill Card identity + contentVersion. Any later edit
+  // that bumps contentVersion invalidates this fingerprint for re-publication.
+  const boundPayload = {
     skillId: params.skill.id,
     contentVersion: params.skill.contentVersion,
-    photographsIncluded: false,
-    practiceDataIncluded: false,
-  });
+    title: params.skill.title,
+    schemaVersion: params.skill.schemaVersion,
+    stepIds: params.skill.steps.map((s) => s.id),
+    photographsIncluded: false as const,
+    practiceDataIncluded: false as const,
+  };
+  const payloadPreview = JSON.stringify(boundPayload);
   const contentFingerprint = await sha256Hex(
-    `${params.skill.id}|${params.skill.contentVersion}|pub|${params.authorId}`,
+    `skill_card_remote_publication|${payloadPreview}|${params.authorId}`,
   );
 
   const decision = consentDecisionSchema.parse({

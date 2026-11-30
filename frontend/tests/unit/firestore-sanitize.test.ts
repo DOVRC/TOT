@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { precisionDiagonalFoldSkillFixture } from '../../src/domain/fixtures/precision-diagonal-fold-skill';
 import {
-  assertNoPrivatePayload,
+  assertAllowlistOnly,
   sanitizeSkillForFirestore,
 } from '../../src/services/firestore/sanitize-skill';
 
-describe('Firestore skill sanitization', () => {
-  it('allows fixture Skill Cards without localAssetKey', () => {
+describe('Firestore skill sanitization (allowlist)', () => {
+  it('allows fixture Skill Cards without localAssetKey and strips to allowlist', () => {
     const cleaned = sanitizeSkillForFirestore({
       ...precisionDiagonalFoldSkillFixture,
       publicationStatus: 'in_review',
       humanApprovedAt: new Date().toISOString(),
     });
     expect(cleaned.remotePublished).toBe(true);
-    assertNoPrivatePayload(cleaned);
+    expect(cleaned.publicationStatus).toBe('published');
+    assertAllowlistOnly(cleaned);
   });
 
   it('rejects examples that still reference private local assets', () => {
@@ -38,10 +39,13 @@ describe('Firestore skill sanitization', () => {
     expect(() => sanitizeSkillForFirestore(dirty)).toThrow(/localAssetKey/);
   });
 
-  it('rejects payloads containing neverSync / dataUrl keys', () => {
+  it('rejects unknown top-level fields not on the allowlist', () => {
     expect(() =>
-      assertNoPrivatePayload({ title: 'ok', neverSync: true }),
-    ).toThrow(/neverSync/);
-    expect(() => assertNoPrivatePayload({ image: { dataUrl: 'data:...' } })).toThrow(/dataUrl/);
+      assertAllowlistOnly({
+        id: 'x',
+        title: 't',
+        neverSync: true,
+      }),
+    ).toThrow(/allowlist/);
   });
 });

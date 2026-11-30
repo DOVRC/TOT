@@ -40,8 +40,8 @@ export function LibraryPage() {
         <p className="text-xs uppercase tracking-[0.22em] text-[var(--gold)]">Skill Library</p>
         <h1 className="font-display mt-2 text-4xl">Local Skill Cards</h1>
         <p className="mt-3 muted max-w-2xl">
-          Browse skills saved on this device. Firestore synchronization is not implemented yet —
-          this library works without the backend.
+          Browse skills saved on this device. Community discovery lives under Community Library;
+          this local library works without the backend.
         </p>
       </header>
 

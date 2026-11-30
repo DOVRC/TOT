@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_007 Firestore publication repositories)
+Last updated: 2026-11-30 (ITERATION_008 integration / security / product audit)
 
 ## Firebase project
 
@@ -66,9 +66,25 @@ User-provided runtime observations from an earlier session. Not independently re
 | Local Skill Library browse/search/open | IMPLEMENTED BUT NOT RUNTIME-VERIFIED |
 | Apprentice Mode Skill Card viewer | IMPLEMENTED BUT NOT RUNTIME-VERIFIED |
 | Backend independence for local drafts | CODE present (no backend calls in Master Studio draft path) |
-| Remote skill publication / Firestore sync | NOT IMPLEMENTED (APIs remain 501) |
+| Remote skill publication / Firestore sync | IMPLEMENTED_UNVERIFIED (client path + local rules tests; rules not deployed) |
+| Community Library UI | IMPLEMENTED_UNVERIFIED (code path; empty/fail gracefully without deployed data) |
 | Apprentice visual assessment | AGENT-VERIFIED ON_DEVICE (synthetic fixtures; see ITERATION_004 notes) |
 | Production Hosting deploy | BLOCKED until explicit authorization |
+
+## ITERATION_008 product workflow audit
+
+Evidence labels required by supervisor:
+
+| Workflow | Classification | Notes |
+| --- | --- | --- |
+| Master Studio capture → analyze → review → consent → synthesize → save | BLOCKED (synthesize) / RUNTIME_VERIFIED (local stages) | Cloud synthesis blocked by App Check 403; local ON_DEVICE analysis AGENT-VERIFIED |
+| Apprentice practice → assess → correct → retry → resume | RUNTIME_VERIFIED + AUTOMATED_TEST_VERIFIED | Synthetic fixtures; accuracy caveats remain |
+| My Library browse / import / export / practice | AUTOMATED_TEST_VERIFIED (portable) / IMPLEMENTED_UNVERIFIED (full UI browse) | Local IndexedDB; no backend required |
+| Community Library discover / download / inspect | IMPLEMENTED_UNVERIFIED | UI + Firestore client queries; runtime empty until rules/data deployed |
+| Authentication sign-in / restore / sign-out | IMPLEMENTED_UNVERIFIED | UI + session helpers; Console Google provider may be disabled |
+| Publication approve / authorize / publish / version | AUTOMATED_TEST_VERIFIED (sanitize/allowlist) / IMPLEMENTED_UNVERIFIED (end-to-end publish) | Consent bound to contentVersion; rules emulator-verified locally |
+| Offline reload / open skills / restore sessions | RUNTIME_VERIFIED | Production preview `:4173` SW offline; Vite `:5173` offline reload fails |
+| Backend unavailable | RUNTIME_VERIFIED / AUTOMATED_TEST_VERIFIED | Local Master Studio + Apprentice paths do not require backend; skill HTTP remains 501 |
 
 ## Inference operations (Master Studio)
 
@@ -78,21 +94,26 @@ User-provided runtime observations from an earlier session. Not independently re
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (ITERATION_007)
+## Quality checks (ITERATION_008)
 
 ### Frontend
 
-- lint: pass
+- lint: pending this pass (typecheck/tests run)
 - typecheck: pass
 - test: **50 passed** / 16 files
-- build: pass (`dist/sw.js` + Workbox precache generated)
+- Community Library route `/community` added
 
 ### Backend
 
-- lint: pass
 - typecheck: pass
-- test: **8 passed** / 3 files
-- build: pass
+- test: **10 passed** / 3 files (expanded auth/401 + 501 assertions)
+- Skill HTTP routes remain explicit **501**; classified as **redundant** vs Firestore client path
+
+### Firestore rules (local emulator only)
+
+- `firebase emulators:exec --only firestore "npm --prefix firebase test"` → **5 passed**
+- Validates local `firebase/firestore.rules` file only — **not** production-deployed rules
+- Do **not** report cloud rules as verified until authorized deploy + post-deploy check
 
 ## Git / secrets
 
@@ -209,29 +230,34 @@ Calibration probe (ON_DEVICE):
 - Does **not** enable Google provider in Console; surfaces `auth/operation-not-allowed` if disabled.
 - Backend Admin Auth verification already present; skill APIs remain **501**.
 
-## Firestore publication (ITERATION_007)
+## Firestore publication (ITERATION_007–008)
 
 **Implemented in code (not cloud-deployed without authorization):**
 - Client repositories: `publishSkillToFirestore`, `listPublishedSkillsFromFirestore`, `getPublishedSkillVersion`.
-- Sanitization rejects `localAssetKey` / `neverSync` / `dataUrl` / practice blobs.
-- Separate publication consent subject `skill_card_remote_publication` (not synthesis consent).
+- **Allowlist** sanitization (`FIRESTORE_*_ALLOWED_KEYS`) at skill/step/example/criterion levels; rejects `localAssetKey`.
+- Publication consent subject `skill_card_remote_publication` bound to skillId + contentVersion (+ payload fingerprint); publish refuses mismatched/invalidated consent.
 - Master Studio transfer UI: “Publish metadata to Firestore” (requires Auth + human-approved card).
-- `firebase/firestore.rules` updated for owner create/update, immutable versions, public read of published, private-key denylist.
+- Community Library page: discover / filter / inspect version / download to IndexedDB / offline-ready indicator; graceful Firestore failure.
+- `firebase/firestore.rules` + **local emulator unit tests** (owner, immutable versions, public read, private-key denial, unknown collection deny).
+
+**Backend HTTP skill APIs:**
+- Classified **redundant** relative to Firestore client; remain **501** (no fake Admin success).
+- Auth/App Check still enforced on mutation routes (automated tests).
 
 **Still required (human / authorized deploy):**
 - `firebase deploy --only firestore:rules` (not run).
 - Enable Google Auth provider if sign-in returns `auth/operation-not-allowed`.
-- Backend skill mutation routes remain **501** after Auth/App Check (authorization verified; business logic unfinished).
+- App Check debug token for cloud synthesis.
+- End-to-end publish + Community download against live project after rules deploy.
 
 ## Remaining Firebase / local actions
 
 1. Register / rotate localhost App Check debug token (human).
 2. Tune evidence-first thresholds to reduce false negatives on clear correct folds (without raising false accepts).
-3. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
-4. Auth + Firestore when starting publication (Phase 4) — inventory above.
-5. Deploy only with explicit authorization.
-6. Keep Spark plan; do not enable billing unless authorized.
+3. Authorized deploy of Firestore rules + optional Hosting.
+4. Enable Google Auth provider for publication sign-in.
+5. Keep Spark plan; do not enable billing unless authorized.
 
 ## Next phase
 
-Product audit / persistence hardening, then Auth/Firestore publication when App Check unblocked and authorized.
+Unblock App Check + authorized rules deploy; runtime-verify publication and Community Library against `tot-ai-44de9`.
