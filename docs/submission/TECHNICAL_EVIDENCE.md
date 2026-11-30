@@ -1,52 +1,42 @@
-# Technical evidence pack — TOT
+# Technical evidence — TOT
 
-Branch: `development/overnight`  
-See `git log -1` and `docs/FINAL_SPRINT_REPORT.md`.  
-Automated totals (FINAL_SPRINT_005): **84** (FE 62 + BE 10 + rules 12)
+## Production Hosting (Chrome developer profile) — COMPETITIVE_006
 
-## Architecture evidence
+Date: 2026-11-30 ~14:25–14:28 America/Bogota  
+URL: https://tot-ai-44de9.web.app/diagnostics  
+Local model status: **available** (Prompt API multimodal: available)  
+Backend: **offline** (expected)
 
-- Independent apps: `frontend/`, `backend/` — no root workspace
-- Contracts: `contracts/openapi.yaml` (skill HTTP marked redundant / 501)
-- Inference policy: `frontend/src/services/inference/policy.ts`
-- Private assets: Dexie `neverSync` practice/expert blobs
+| Test | Mode | Result | Source | Latency |
+| --- | --- | --- | --- | --- |
+| A Cloud | ONLY_IN_CLOUD | **PASSED** | **IN_CLOUD** | 2616 ms |
+| B Local | ONLY_ON_DEVICE | **PASSED** | **ON_DEVICE** | 13024 ms |
+| C Hybrid | PREFER_ON_DEVICE | **PASSED** | **ON_DEVICE** | 15796 ms |
 
-## Security evidence
+Output samples (honest): Test A returned a definition of tacit knowledge; Test B returned `local-ok`.
 
-| Control | Location | Verification |
-| --- | --- | --- |
-| Private image cloud forbid | policy + visual engine | unit tests |
-| Firestore field allowlists | `sanitize-skill.ts` + `firestore.rules` hasOnly | unit + emulator |
-| Atomic publish | `writeBatch` + `getAfter` | emulator 12/12 |
-| Backend auth gates | `requireProtected` | integration tests |
-| Unfinished APIs | skills controllers | explicit 501 |
-| App Check debug provider | `firebase/app.ts` | DEV + localhost only |
+## Cursor IDE browser (localhost) — LIMITED
 
-## Product evidence
+Date: 2026-11-30 ~14:24  
+URL: http://127.0.0.1:5173/diagnostics  
+Test A: **FAILED** — App Check blocked cloud inference (debug token revoked; expected).  
+Local model: downloadable (not available in that browser profile).
 
-| Feature | Path |
-| --- | --- |
-| Try TOT | `/` → `/apprentice?skillId=fixture-precision-diagonal-fold-v1` |
-| Master Studio | `/master-studio` |
-| Community | `/community` |
-| Manual Skill Card | synthesize stage → MANUALLY_AUTHORED |
-| Synthetic QA fixtures | `/fixtures/qa-synthetic/` (labeled) |
+## Integrity / Quality Gate (CODE/UNIT-VERIFIED)
 
-## Runtime evidence (FINAL sprint)
+`frontend/tests/unit/skill-integrity-quality.test.ts` — **5 passed** including controlled title tampering → integrity mismatch.
 
-| Item | Result |
-| --- | --- |
-| Diagnostics A/B/C | IN_CLOUD / ON_DEVICE / ON_DEVICE |
-| Master Studio cloud synthesis | AGENT-VERIFIED (consented synthetic) |
-| Firestore publish / Community / unpublish | AGENT-VERIFIED |
-| Correct-fold Apprentice | ON_DEVICE pass 40149 ms |
-| Ask TOT | ON_DEVICE 22884 ms |
+## Adaptive learning (CODE/UNIT-VERIFIED)
 
-## Remaining caveats (honest)
+`frontend/tests/unit/adaptive-learning.test.ts` — **7 passed**.
 
-- Incorrect/ambiguous Nano cases LIMITED after `kErrorUnknown`
-- Ask TOT cloud fallback not observed on Nano Chrome
-- Hosting production App Check not verified this sprint
-- Debug token rotation still human-required
+## Backend / rules (CODE/UNIT-VERIFIED)
 
-Full narrative: `docs/PROJECT_STATUS.md`, `docs/EVALUATION_REPORT.md`, `docs/FINAL_SPRINT_REPORT.md`.
+- Backend: **16 passed** (validate + public reads; GET /skills → **503** when Admin unavailable).  
+- Firestore rules emulator: **16 passed** (nested card allowlist). **Not deployed** pending release review.
+
+## Privacy
+
+- Private photos: ONLY_ON_DEVICE / neverSync.  
+- Debug token: developer-confirmed **revoked**.  
+- Nano-less Ask TOT cloud fallback: **LIMITED** (not re-run this sprint; do not remove Nano from primary Chrome).
