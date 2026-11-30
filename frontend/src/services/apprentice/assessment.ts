@@ -18,6 +18,11 @@ import {
 } from '../persistence/db';
 import { createId } from '../master/ids';
 import { resizeImageForInference, validateImageFile } from '../master/images';
+import {
+  countPriorNeedsWorkAttempts,
+  criterionCorrectionsForFailures,
+  selectProgressiveHints,
+} from './learning';
 
 export const APPRENTICE_ASSESSMENT_OPERATION = 'apprentice.private_criterion_assessment';
 
@@ -149,6 +154,7 @@ export async function runPrivateCriterionAssessment(params: {
       operation: APPRENTICE_ASSESSMENT_OPERATION,
       classification: 'PRIVATE_LOCAL_ONLY',
       requestedMode: 'ONLY_ON_DEVICE',
+      structuredOutput: 'apprentice_criterion',
       prompt: buildAssessmentPrompt(params.step, criteria),
       image: {
         mimeType: (photo.mimeType as 'image/jpeg' | 'image/png') || 'image/jpeg',
@@ -156,7 +162,10 @@ export async function runPrivateCriterionAssessment(params: {
         byteLength: photo.blob.size,
       },
     },
-    params.options,
+    {
+      timeoutMs: 180_000,
+      ...params.options,
+    },
   );
 
   if (result.actualSource === 'IN_CLOUD') {
@@ -208,10 +217,12 @@ export async function runPrivateCriterionAssessment(params: {
     parsed.data.insufficientEvidence ||
     criterionObservations.some((c) => c.status === 'INSUFFICIENT_EVIDENCE');
 
-  const hints: string[] = [];
-  if (criterionObservations.some((c) => c.status === 'NOT_SATISFIED')) {
-    hints.push(...params.step.progressiveHints.slice(0, 2));
-  }
+  const priorNeedsWork = await countPriorNeedsWorkAttempts(params.skill.id, params.step.id);
+  const failed = criterionObservations.some((c) => c.status === 'NOT_SATISFIED');
+  const hints = failed
+    ? selectProgressiveHints(params.step, priorNeedsWork + 1)
+    : [];
+  const corrections = criterionCorrectionsForFailures(params.step, criterionObservations);
 
   const attempt = {
     id: createId('attempt'),
@@ -231,7 +242,9 @@ export async function runPrivateCriterionAssessment(params: {
     operation: APPRENTICE_ASSESSMENT_OPERATION,
     criterionObservations,
     detectedMistakes: parsed.data.detectedMistakes,
-    suggestedCorrections: parsed.data.suggestedCorrections,
+    suggestedCorrections: [
+      ...new Set([...parsed.data.suggestedCorrections, ...corrections]),
+    ],
     progressiveHintsShown: hints,
     insufficientEvidence,
     overallStatus: deriveOverallStatus(criterionObservations, insufficientEvidence),

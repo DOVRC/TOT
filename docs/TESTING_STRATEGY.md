@@ -17,8 +17,13 @@ Frontend and backend each own lint, typecheck, unit/integration tests, and build
 - Portable export/import validation
 - API timeout and offline mapping
 - Diagnostics UI presence (e2e smoke)
+- Apprentice criterion assessment routing / Zod statuses / private blob neverSync
+- Corrective learning: attempt comparison, progressive hints, manual practice (UNKNOWN source)
+- App Check 403 user-facing sanitization (no token leakage)
 
 Mocked unit tests are **not** proof of Gemini Nano or live Firebase behavior.
+
+Optional local probe: `frontend/scripts/apprentice-runtime-probe.mjs` against Chrome CDP `:9333` + Vite `:5173` records real ON_DEVICE outcomes without fabricating success.
 
 ## Backend focus
 

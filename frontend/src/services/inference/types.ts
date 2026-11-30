@@ -20,11 +20,16 @@ export class InferenceRuntimeError extends Error {
   }
 }
 
+/** Which JSON response constraint to apply for structured model output. */
+export type StructuredOutputProfile = 'master_visual' | 'apprentice_criterion' | 'none';
+
 export interface InferenceRequestBase {
   operation: string;
   classification: DataClassification;
   prompt: string;
   requestedMode?: InferenceModeName;
+  /** Defaults: visual → master_visual; text → none. */
+  structuredOutput?: StructuredOutputProfile;
 }
 
 export interface TextInferenceRequest extends InferenceRequestBase {

@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_003 App Check diagnose + Apprentice assessment)
+Last updated: 2026-11-30 (ITERATION_004 real Apprentice ON_DEVICE + corrective learning)
 
 ## Firebase project
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-30 (ITERATION_003 App Check diagnose + Apprentice assessme
 | Phase 0 — Foundation | Complete |
 | Phase 1 — Hybrid AI feasibility | Complete for hackathon feasibility scope |
 | Phase 2 — Master Studio | Code complete; Chrome runtime partially AGENT-VERIFIED (see checklist) |
-| Phase 3 — Apprentice Mode | Private criterion assessment implemented (code + unit); Chrome ON_DEVICE runtime pending |
+| Phase 3 — Apprentice Mode | Private criterion assessment + corrective learning; Chrome ON_DEVICE runtime AGENT-VERIFIED (accuracy caveats) |
 | Phase 4+ | Not started |
 
 ## Evidence categories
@@ -67,7 +67,7 @@ User-provided runtime observations from an earlier session. Not independently re
 | Apprentice Mode Skill Card viewer | IMPLEMENTED BUT NOT RUNTIME-VERIFIED |
 | Backend independence for local drafts | CODE present (no backend calls in Master Studio draft path) |
 | Remote skill publication / Firestore sync | NOT IMPLEMENTED (APIs remain 501) |
-| Apprentice visual assessment | NOT IMPLEMENTED (Phase 3) |
+| Apprentice visual assessment | AGENT-VERIFIED ON_DEVICE (synthetic fixtures; see ITERATION_004 notes) |
 | Production Hosting deploy | BLOCKED until explicit authorization |
 
 ## Inference operations (Master Studio)
@@ -78,14 +78,14 @@ User-provided runtime observations from an earlier session. Not independently re
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (this Phase 2 session)
+## Quality checks (ITERATION_004)
 
 ### Frontend
 
 - lint: pass
 - typecheck: pass
-- test: **26 passed** / 9 files
-- build: pass (`dist/sw.js` generated)
+- test: **40 passed** / 13 files
+- build: pass (`dist/sw.js` + Workbox precache generated)
 
 ### Backend
 
@@ -96,10 +96,10 @@ User-provided runtime observations from an earlier session. Not independently re
 
 ## Git / secrets
 
-- No commits yet on `main` (entire tree untracked).
+- Active branch: `development/overnight` (local checkpoints; do not push/deploy without authorization).
 - No root `package.json` workspace.
 - `frontend/.env.local` and `backend/.env.local` are gitignored.
-- Private expert photographs stored only in IndexedDB (`neverSync: true`).
+- Private expert/practice photographs stored only in IndexedDB (`neverSync: true`).
 - Do not commit App Check debug tokens or service-account JSON.
 
 ## Manual Chrome validation checklist (developer)
@@ -131,27 +131,48 @@ Sanitized error: `AppCheck: Fetch server returned an HTTP error status. HTTP sta
 
 **Did not** disable App Check, weaken enforcement, enable billing, or commit debug tokens. Likely human action: open DevTools console on localhost, copy the App Check debug token, register under Firebase Console → App Check → Manage debug tokens, reload.
 
-## Apprentice Mode (ITERATION_003 Task B)
+## Apprentice Mode (ITERATION_003–004)
 
 - Fixture Skill Card: `fixture-precision-diagonal-fold-v1` (handcrafted; labeled FIXTURE; not cloud-synthesized).
 - Operation `apprentice.private_criterion_assessment` with `PRIVATE_LOCAL_ONLY` / `ONLY_ON_DEVICE`; aborts on `IN_CLOUD`.
-- Criterion statuses: `SATISFIED` | `NOT_SATISFIED` | `INSUFFICIENT_EVIDENCE` | `NOT_APPLICABLE` (invalid statuses fail Zod; not coerced to success).
-- Practice photos stored as IndexedDB `practice_photo` with `neverSync: true`.
-- CODE/UNIT-VERIFIED (4 tests). Chrome end-to-end ON_DEVICE assessment still pending developer validation with local model available.
+- Structured output profile `apprentice_criterion` (separate from Master Studio `master_visual` schema) — required for valid Nano JSON.
+- Criterion statuses: `SATISFIED` | `NOT_SATISFIED` | `INSUFFICIENT_EVIDENCE` | `NOT_APPLICABLE`.
+- Practice photos: IndexedDB `practice_photo` + `neverSync: true`; delete-from-device control in UI.
+- Corrective learning: attempt history, criterion deltas, escalating progressive hints, criterion corrective hints, manual practice mode (`inferenceSource: UNKNOWN`, never claims ON_DEVICE success).
+- CODE/UNIT-VERIFIED: apprentice assessment + learning + App Check error formatting tests.
+
+### ITERATION_004 Chrome ON_DEVICE probe (AGENT-VERIFIED, synthetic PNGs)
+
+| Case | Overall | Source | Latency (UI) | Notes |
+| --- | --- | --- | --- | --- |
+| Correct synthetic triangle | `pass` | `ON_DEVICE` | ~29003 ms | All criteria SATISFIED |
+| Incorrect skewed crease | `abstain` | `ON_DEVICE` | ~16833 ms | Mixed NOT_SATISFIED / INSUFFICIENT_EVIDENCE |
+| Ambiguous noise | `pass` | `ON_DEVICE` | ~11337 ms | **Accuracy miss** — model should have abstained; valid JSON ≠ correct judgment |
+
+Private data left device: No (UI). Do not treat Nano accuracy as verified for real origami photos.
+
+### Offline / backend independence (ITERATION_004)
+
+- Browser reported offline while shell remained usable; attempt history still visible (3 local attempts).
+- Dev-server full reload while offline: **FAILED** (`net::ERR_INTERNET_DISCONNECTED`) — Vite assets are not SW-cached in `npm run dev`. Production build generates Workbox SW; production offline reload not separately exercised in this iteration.
+- Backend status can remain stale “online” until a health poll runs; local Apprentice path does not require backend for assessment.
+
+### App Check containment UX
+
+- `formatInferenceUserError` / `APP_CHECK_DENIED` sanitize 403s and point to `docs/APPCHECK_DEBUG_TOKENS.md`.
+- Failed cloud synthesis preserves draft/consent; does not invent a Skill Card.
+- Token registration remains a **suspected** remediation until cloud inference succeeds.
 
 ## Remaining Firebase / local actions
 
 1. Register / rotate localhost App Check debug token (human).
-2. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
-3. Auth + Firestore when starting publication (Phase 4).
-4. Deploy only with explicit authorization.
-5. Keep Spark plan; do not enable billing unless authorized.
+2. Improve Nano abstention on ambiguous practice photos (prompt/eval).
+3. Production PWA offline reload verification (serve `frontend/dist`).
+4. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
+5. Auth + Firestore when starting publication (Phase 4).
+6. Deploy only with explicit authorization.
+7. Keep Spark plan; do not enable billing unless authorized.
 
 ## Next phase
 
-**Phase 3 — Apprentice Mode assessment**
-
-1. Private practice photograph capture.
-2. On-device criterion evaluation with abstention.
-3. Progressive hints without inventing confidence percentages.
-4. Keep Master Studio privacy boundaries intact.
+Continue Phase 3 hardening + product audit: real-photo accuracy, PWA offline production check, then Auth/Firestore publication when unblocked.

@@ -36,6 +36,7 @@ import {
   upsertExample,
   upsertStep,
 } from '../services/master';
+import { formatInferenceUserError } from '../services/inference/app-check-errors';
 import { getPrivateBlob, upsertDownloadedSkill } from '../services/persistence/db';
 
 type AutosaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -307,7 +308,8 @@ export function MasterStudioPage() {
         validationStatus: result.validationStatus,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Synthesis failed');
+      // Preserve draft/consent on failure — do not clear stage or invent a Skill Card.
+      setError(formatInferenceUserError(err));
     } finally {
       synthesisLock.current = false;
       setBusy(false);

@@ -8,7 +8,12 @@ import {
 import { getFirebaseRuntime } from '../firebase/app';
 import { readPublicConfig } from '../firebase/config';
 import type { InferenceModeName, InferenceSource } from '../../domain/schemas';
-import { InferenceRuntimeError, type InferenceRequest, type InferenceResult } from './types';
+import {
+  InferenceRuntimeError,
+  type InferenceRequest,
+  type InferenceResult,
+  type StructuredOutputProfile,
+} from './types';
 import {
   ON_DEVICE_MULTIMODAL_CREATE_OPTIONS,
   ON_DEVICE_TEXT_CREATE_OPTIONS,
@@ -41,7 +46,63 @@ function mapInferenceSource(value: unknown): InferenceSource {
   return 'UNKNOWN';
 }
 
-function createModel(mode: InferenceModeName, structured = false): GenerativeModel {
+function masterVisualSchema() {
+  return Schema.object({
+    properties: {
+      observations: Schema.array({ items: Schema.string() }),
+      notableFeatures: Schema.array({ items: Schema.string() }),
+      insufficientEvidence: Schema.boolean(),
+      caution: Schema.string(),
+    },
+    optionalProperties: ['caution', 'notableFeatures'],
+  });
+}
+
+function apprenticeCriterionSchema() {
+  return Schema.object({
+    properties: {
+      criteria: Schema.array({
+        items: Schema.object({
+          properties: {
+            criterionId: Schema.string(),
+            status: Schema.enumString({
+              enum: [
+                'SATISFIED',
+                'NOT_SATISFIED',
+                'INSUFFICIENT_EVIDENCE',
+                'NOT_APPLICABLE',
+              ],
+            }),
+            observation: Schema.string(),
+          },
+        }),
+      }),
+      detectedMistakes: Schema.array({ items: Schema.string() }),
+      suggestedCorrections: Schema.array({ items: Schema.string() }),
+      insufficientEvidence: Schema.boolean(),
+      caution: Schema.string(),
+    },
+    optionalProperties: ['caution', 'detectedMistakes', 'suggestedCorrections'],
+  });
+}
+
+function resolveStructuredProfile(
+  request: InferenceRequest,
+): StructuredOutputProfile {
+  if (request.structuredOutput) return request.structuredOutput;
+  return request.kind === 'visual' ? 'master_visual' : 'none';
+}
+
+function schemaForProfile(profile: StructuredOutputProfile) {
+  if (profile === 'master_visual') return masterVisualSchema();
+  if (profile === 'apprentice_criterion') return apprenticeCriterionSchema();
+  return null;
+}
+
+function createModel(
+  mode: InferenceModeName,
+  profile: StructuredOutputProfile,
+): GenerativeModel {
   const runtime = getFirebaseRuntime();
   if (runtime.status !== 'ready') {
     throw new InferenceRuntimeError(
@@ -53,16 +114,8 @@ function createModel(mode: InferenceModeName, structured = false): GenerativeMod
   }
 
   const cloudModel = readPublicConfig().cloudModel || 'gemini-3.5-flash-lite';
-  const jsonSchema = Schema.object({
-    properties: {
-      observations: Schema.array({ items: Schema.string() }),
-      notableFeatures: Schema.array({ items: Schema.string() }),
-      insufficientEvidence: Schema.boolean(),
-      caution: Schema.string(),
-    },
-    optionalProperties: ['caution', 'notableFeatures'],
-  });
-
+  const jsonSchema = schemaForProfile(profile);
+  const structured = jsonSchema !== null;
   const createOptions = structured
     ? ON_DEVICE_MULTIMODAL_CREATE_OPTIONS
     : ON_DEVICE_TEXT_CREATE_OPTIONS;
@@ -164,7 +217,7 @@ export async function prepareOnDeviceModel(
   mode: InferenceModeName = 'PREFER_ON_DEVICE',
   options: InferenceExecutionOptions = {},
 ): Promise<void> {
-  const model = createModel(mode, false);
+  const model = createModel(mode, 'none');
   if (typeof model.initializeDeviceModel === 'function') {
     await withTimeoutAndProgress(model.initializeDeviceModel(), {
       ...options,
@@ -179,8 +232,9 @@ export async function runFirebaseInference(
   options: InferenceExecutionOptions = {},
 ): Promise<InferenceResult<string>> {
   const started = performance.now();
-  const structured = request.kind === 'visual';
-  const model = createModel(mode, structured);
+  const profile = resolveStructuredProfile(request);
+  const structured = profile !== 'none';
+  const model = createModel(mode, profile);
 
   try {
     if (mode === 'ONLY_ON_DEVICE' || mode === 'PREFER_ON_DEVICE') {
@@ -219,9 +273,19 @@ export async function runFirebaseInference(
     if (error instanceof InferenceRuntimeError) {
       throw error;
     }
-    throw new InferenceRuntimeError(
-      'INFERENCE_FAILED',
-      error instanceof Error ? error.message : 'Firebase AI Logic inference failed',
-    );
+    const raw = error instanceof Error ? error.message : 'Firebase AI Logic inference failed';
+    const lower = raw.toLowerCase();
+    if (
+      /\b403\b/.test(raw) ||
+      lower.includes('app check') ||
+      lower.includes('appcheck') ||
+      lower.includes('fetch-status-error')
+    ) {
+      throw new InferenceRuntimeError(
+        'APP_CHECK_DENIED',
+        `App Check blocked cloud inference (sanitized): ${raw.replace(/debug token[:\s]+[^\s,]+/gi, 'debug token: [REDACTED]')}`,
+      );
+    }
+    throw new InferenceRuntimeError('INFERENCE_FAILED', raw);
   }
 }

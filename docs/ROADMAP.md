@@ -12,9 +12,9 @@ Complete for feasibility scope: Firebase AI Logic diagnostics, App Check path, p
 
 Complete at code level: expert drafts, contrastive examples, on-device observation extraction, expert review, consent-bound cloud Skill Card synthesis, local save/export/import, Skill Library + Apprentice viewer. Chrome end-to-end runtime validation remains a developer checklist item.
 
-## Phase 3 — Apprentice Mode (next)
+## Phase 3 — Apprentice Mode (in progress)
 
-Private visual practice, criteria feedback, abstention, retry. Viewer contracts already exist.
+Private visual practice, on-device criterion assessment, abstention, corrective learning (attempt history / progressive hints / manual mode). Chrome ON_DEVICE verified on synthetic fixtures (ITERATION_004); accuracy on ambiguous inputs still needs hardening. Cloud Skill Card path remains App Check blocked.
 
 ## Phase 4 — Publication and offline library
 

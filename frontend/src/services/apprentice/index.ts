@@ -3,3 +3,16 @@ export {
   runPrivateCriterionAssessment,
   storePracticePhotograph,
 } from './assessment';
+export {
+  compareAttempts,
+  countPriorNeedsWorkAttempts,
+  criterionCorrectionsForFailures,
+  deletePracticePhotograph,
+  isMandatoryCriterionComplete,
+  listAttemptHistory,
+  recordManualPracticeAssessment,
+  selectProgressiveHints,
+  type AttemptComparison,
+  type AttemptHistoryEntry,
+  type CriterionDelta,
+} from './learning';

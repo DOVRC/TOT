@@ -3,18 +3,31 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { LoaderCircle, Upload } from 'lucide-react';
 import { origamiCraneFixture } from '../domain/fixtures/origami-crane';
 import { precisionDiagonalFoldSkillFixture } from '../domain/fixtures/precision-diagonal-fold-skill';
-import type { PracticeFeedback, Skill } from '../domain/schemas';
+import type {
+  CriterionAssessmentStatus,
+  PracticeFeedback,
+  Skill,
+} from '../domain/schemas';
 import { SkillCardViewer } from '../features/master-studio/SkillCardViewer';
 import { InferenceMeta } from '../features/master-studio/InferenceMeta';
 import {
+  compareAttempts,
+  deletePracticePhotograph,
+  listAttemptHistory,
+  recordManualPracticeAssessment,
   runPrivateCriterionAssessment,
   storePracticePhotograph,
+  type AttemptComparison,
+  type AttemptHistoryEntry,
 } from '../services/apprentice';
+import { detectLocalModelAvailability } from '../services/inference/capability';
 import {
   getSkillById,
   listDownloadedSkills,
   upsertDownloadedSkill,
 } from '../services/persistence/db';
+
+type ManualMarks = Record<string, CriterionAssessmentStatus>;
 
 export function ApprenticePage() {
   const [params] = useSearchParams();
@@ -26,6 +39,17 @@ export function ApprenticePage() {
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<PracticeFeedback | null>(null);
+  const [history, setHistory] = useState<AttemptHistoryEntry[]>([]);
+  const [comparison, setComparison] = useState<AttemptComparison | null>(null);
+  const [nanoStatus, setNanoStatus] = useState<string>('unknown');
+  const [manualMode, setManualMode] = useState(false);
+  const [manualMarks, setManualMarks] = useState<ManualMarks>({});
+  const [lastPhotoKey, setLastPhotoKey] = useState<string | null>(null);
+
+  async function refreshHistory(nextSkill: Skill, nextStepId: string) {
+    const entries = await listAttemptHistory(nextSkill.id, nextStepId);
+    setHistory(entries);
+  }
 
   useEffect(() => {
     void (async () => {
@@ -33,20 +57,27 @@ export function ApprenticePage() {
       await upsertDownloadedSkill(precisionDiagonalFoldSkillFixture, true);
       const skills = await listDownloadedSkills();
       setCatalog(skills);
-      if (skillId) {
-        const found = await getSkillById(skillId);
-        setSkill(found ?? precisionDiagonalFoldSkillFixture);
-      } else {
-        const preferred =
-          skills.find((s) => s.id === precisionDiagonalFoldSkillFixture.id) ??
-          skills[0] ??
-          precisionDiagonalFoldSkillFixture;
-        setSkill(preferred);
-      }
+      const preferred =
+        (skillId ? await getSkillById(skillId) : null) ??
+        skills.find((s) => s.id === precisionDiagonalFoldSkillFixture.id) ??
+        skills[0] ??
+        precisionDiagonalFoldSkillFixture;
+      setSkill(preferred);
       setStepIndex(0);
       setFeedback(null);
       setPreviewUrl(null);
       setError(null);
+      setComparison(null);
+      await refreshHistory(preferred, preferred.steps[0]?.id ?? '');
+      const availability = await detectLocalModelAvailability();
+      setNanoStatus(availability.status);
+      if (
+        availability.status === 'unavailable' ||
+        availability.status === 'unsupported_browser' ||
+        availability.status === 'initialization_failure'
+      ) {
+        setManualMode(true);
+      }
     })();
   }, [skillId]);
 
@@ -64,10 +95,38 @@ export function ApprenticePage() {
     setBusy(true);
     setError(null);
     setFeedback(null);
+    setComparison(null);
     try {
       const stored = await storePracticePhotograph(file);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(file));
+      setLastPhotoKey(stored.localPhotoKey);
+
+      if (manualMode) {
+        const marks = activeStep.acceptanceCriteria
+          .filter((c) => c.expertApproved && !c.unverifiable)
+          .map((c) => ({
+            criterionId: c.id,
+            status: (manualMarks[c.id] ?? 'INSUFFICIENT_EVIDENCE') as CriterionAssessmentStatus,
+            observation: manualMarks[c.id]
+              ? `Learner marked ${manualMarks[c.id]}`
+              : 'No mark provided',
+          }));
+        const result = await recordManualPracticeAssessment({
+          skill,
+          step: activeStep,
+          localPhotoKey: stored.localPhotoKey,
+          mimeType: stored.mimeType,
+          byteLength: stored.byteLength,
+          marks,
+        });
+        setFeedback(result.feedback);
+        const prior = history[0]?.feedback;
+        if (prior) setComparison(compareAttempts(prior, result.feedback));
+        await refreshHistory(skill, activeStep.id);
+        return;
+      }
+
       const result = await runPrivateCriterionAssessment({
         skill,
         step: activeStep,
@@ -76,11 +135,22 @@ export function ApprenticePage() {
         byteLength: stored.byteLength,
       });
       setFeedback(result.feedback);
+      const prior = history[0]?.feedback;
+      if (prior) setComparison(compareAttempts(prior, result.feedback));
+      await refreshHistory(skill, activeStep.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Private assessment failed');
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onDeleteLastPhoto() {
+    if (!lastPhotoKey) return;
+    await deletePracticePhotograph(lastPhotoKey);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setLastPhotoKey(null);
   }
 
   if (!skill) {
@@ -116,6 +186,8 @@ export function ApprenticePage() {
               setStepIndex(0);
               setFeedback(null);
               setError(null);
+              setComparison(null);
+              void refreshHistory(next, next.steps[0]?.id ?? '');
             }
           }}
         >
@@ -136,6 +208,9 @@ export function ApprenticePage() {
             setStepIndex(index);
             setFeedback(null);
             setError(null);
+            setComparison(null);
+            const step = skill.steps[index];
+            if (step) void refreshHistory(skill, step.id);
           }}
         />
       </section>
@@ -147,6 +222,45 @@ export function ApprenticePage() {
             Upload a JPEG/PNG of your attempt for step <strong>{activeStep.title}</strong>. The
             photograph stays in IndexedDB on this device (<code>neverSync</code>).
           </p>
+          <p className="text-xs muted">
+            Gemini Nano / Prompt API status: <strong>{nanoStatus}</strong>
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={manualMode}
+              onChange={(e) => setManualMode(e.target.checked)}
+            />
+            Manual practice mode (no model inference — self-mark criteria; never claims ON_DEVICE
+            success)
+          </label>
+          {manualMode ? (
+            <div className="space-y-2 rounded-xl bg-[var(--surface)] p-3 text-sm">
+              <p className="font-medium">Self-mark criteria before upload</p>
+              {activeStep.acceptanceCriteria
+                .filter((c) => c.expertApproved && !c.unverifiable)
+                .map((c) => (
+                  <label key={c.id} className="block">
+                    <span className="muted">{c.description}</span>
+                    <select
+                      className="mt-1 w-full rounded-lg border px-2 py-1"
+                      value={manualMarks[c.id] ?? 'INSUFFICIENT_EVIDENCE'}
+                      onChange={(e) =>
+                        setManualMarks((prev) => ({
+                          ...prev,
+                          [c.id]: e.target.value as CriterionAssessmentStatus,
+                        }))
+                      }
+                    >
+                      <option value="SATISFIED">SATISFIED</option>
+                      <option value="NOT_SATISFIED">NOT_SATISFIED</option>
+                      <option value="INSUFFICIENT_EVIDENCE">INSUFFICIENT_EVIDENCE</option>
+                      <option value="NOT_APPLICABLE">NOT_APPLICABLE</option>
+                    </select>
+                  </label>
+                ))}
+            </div>
+          ) : null}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--surface)] px-3 py-2 text-xs">
             {busy ? <LoaderCircle className="animate-spin" size={14} /> : <Upload size={14} />}
             Upload practice photograph
@@ -160,11 +274,20 @@ export function ApprenticePage() {
             />
           </label>
           {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="Practice photograph preview"
-              className="max-h-56 rounded-xl object-cover"
-            />
+            <div className="space-y-2">
+              <img
+                src={previewUrl}
+                alt="Practice photograph preview"
+                className="max-h-56 rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                className="text-xs underline muted"
+                onClick={() => void onDeleteLastPhoto()}
+              >
+                Delete private photograph from this device
+              </button>
+            </div>
           ) : null}
           {error ? (
             <p className="rounded-xl bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3 py-2 text-sm">
@@ -182,6 +305,11 @@ export function ApprenticePage() {
                 humanAuthorizationRequired={false}
                 validationStatus="passed"
               />
+              {manualMode || feedback.inferenceSource === 'UNKNOWN' ? (
+                <p className="text-xs muted">
+                  Manual / non-model assessment — inferenceSource is UNKNOWN by design.
+                </p>
+              ) : null}
               <p className="text-sm">
                 Overall: <strong>{feedback.overallStatus}</strong>
                 {feedback.insufficientEvidence ? ' · abstention / insufficient evidence' : ''}
@@ -195,6 +323,16 @@ export function ApprenticePage() {
                   </li>
                 ))}
               </ul>
+              {feedback.suggestedCorrections.length > 0 ? (
+                <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
+                  <p className="font-medium">Suggested corrections</p>
+                  <ul className="mt-1 list-disc pl-5 muted">
+                    {feedback.suggestedCorrections.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {feedback.progressiveHintsShown.length > 0 ? (
                 <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
                   <p className="font-medium">Progressive hints</p>
@@ -205,6 +343,39 @@ export function ApprenticePage() {
                   </ul>
                 </div>
               ) : null}
+            </div>
+          ) : null}
+
+          {comparison ? (
+            <div className="rounded-xl bg-[var(--surface)] p-3 text-sm space-y-2">
+              <p className="font-medium">Improvement vs previous attempt</p>
+              <p className="muted">
+                Resolved: {comparison.resolvedCriterionIds.join(', ') || 'none'} · Still unresolved:{' '}
+                {comparison.unresolvedCriterionIds.join(', ') || 'none'}
+              </p>
+              <ul className="space-y-1">
+                {comparison.deltas.map((d) => (
+                  <li key={d.criterionId} className="text-xs">
+                    {d.criterionId}: {d.previous ?? '—'} → {d.current ?? '—'}
+                    {d.improved ? ' (improved)' : ''}
+                    {d.regressed ? ' (regressed)' : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {history.length > 0 ? (
+            <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
+              <p className="font-medium">Attempt history (this step, local)</p>
+              <ul className="mt-2 space-y-1 muted text-xs">
+                {history.slice(0, 8).map((entry) => (
+                  <li key={entry.attempt.id}>
+                    {entry.attempt.createdAt} · {entry.feedback?.overallStatus ?? 'no feedback'} ·{' '}
+                    {entry.feedback?.inferenceSource ?? '—'} · {entry.feedback?.latencyMs ?? 0} ms
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
         </section>
