@@ -65,7 +65,8 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
           insufficientEvidenceConditions: ['Corner tips are outside the frame or heavily blurred'],
           unverifiable: false,
           mandatory: true,
-          requiredCameraPerspective: 'Overhead or slightly angled top-down so both corner tips are in frame',
+          requiredCameraPerspective:
+            'Overhead or slightly angled top-down so both corner tips are in frame',
           requiredVisibleFeatures: ['both corner tips', 'stacked corner meeting point'],
           minimumRelevantCoverage: 'Both corners fully visible without crop',
           captureGuidance:
@@ -100,7 +101,8 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
         {
           id: 'pdf-ac-crease',
           description: 'The main crease appears straight',
-          observableEvidence: 'The crease line runs approximately corner-to-corner without a clear bend.',
+          observableEvidence:
+            'The crease line runs approximately corner-to-corner without a clear bend.',
           sourceObservationIds: [],
           commonFailureConditions: ['Crease bows or zig-zags', 'Multiple competing crease lines'],
           correctiveHints: ['Re-crease using a fingernail along the full diagonal'],

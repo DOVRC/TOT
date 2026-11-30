@@ -166,7 +166,11 @@ export function CommunityLibraryPage() {
             </option>
           ))}
         </select>
-        <button type="button" className="btn-secondary text-sm" onClick={() => void refreshRemote()}>
+        <button
+          type="button"
+          className="btn-secondary text-sm"
+          onClick={() => void refreshRemote()}
+        >
           Refresh
         </button>
         <Link to="/library" className="text-sm underline-offset-2 hover:underline">
@@ -246,7 +250,9 @@ export function CommunityLibraryPage() {
             </p>
           </header>
           {detailError ? <p className="text-sm text-red-800">{detailError}</p> : null}
-          {!detail && !detailError ? <p className="text-sm muted">Loading version document…</p> : null}
+          {!detail && !detailError ? (
+            <p className="text-sm muted">Loading version document…</p>
+          ) : null}
           {detail ? (
             <div className="space-y-3">
               <p className="text-sm">{detail.description}</p>
@@ -269,7 +275,10 @@ export function CommunityLibraryPage() {
                 >
                   {downloading ? 'Downloading…' : 'Download to device'}
                 </button>
-                <Link to={`/apprentice?skillId=${encodeURIComponent(detail.id)}`} className="btn-secondary text-sm">
+                <Link
+                  to={`/apprentice?skillId=${encodeURIComponent(detail.id)}`}
+                  className="btn-secondary text-sm"
+                >
                   Practice
                 </Link>
               </div>

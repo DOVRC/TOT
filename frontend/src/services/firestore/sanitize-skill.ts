@@ -94,7 +94,10 @@ export function sanitizeSkillForFirestore(skill: Skill): Skill {
   }
 
   const steps = parsed.steps.map((step) => {
-    const stepObj = pickAllowed(step as unknown as Record<string, unknown>, FIRESTORE_STEP_ALLOWED_KEYS);
+    const stepObj = pickAllowed(
+      step as unknown as Record<string, unknown>,
+      FIRESTORE_STEP_ALLOWED_KEYS,
+    );
     stepObj.correctExamples = step.correctExamples.map((ex) =>
       pickAllowed(ex as unknown as Record<string, unknown>, FIRESTORE_EXAMPLE_ALLOWED_KEYS),
     );
@@ -107,7 +110,10 @@ export function sanitizeSkillForFirestore(skill: Skill): Skill {
     return stepObj;
   });
 
-  const cleaned = pickAllowed(parsed as unknown as Record<string, unknown>, FIRESTORE_SKILL_ALLOWED_KEYS);
+  const cleaned = pickAllowed(
+    parsed as unknown as Record<string, unknown>,
+    FIRESTORE_SKILL_ALLOWED_KEYS,
+  );
   cleaned.steps = steps;
   cleaned.remotePublished = true;
   cleaned.publicationStatus = 'published';

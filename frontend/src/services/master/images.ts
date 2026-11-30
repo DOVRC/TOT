@@ -52,7 +52,12 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
 export async function resizeImageForInference(
   file: File,
   maxEdge = MAX_PROCESSED_EDGE,
-): Promise<{ blob: Blob; mimeType: 'image/jpeg' | 'image/png'; dataUrl: string; byteLength: number }> {
+): Promise<{
+  blob: Blob;
+  mimeType: 'image/jpeg' | 'image/png';
+  dataUrl: string;
+  byteLength: number;
+}> {
   validateImageFile(file);
 
   if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas === 'undefined') {

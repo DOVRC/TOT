@@ -101,15 +101,16 @@ export async function listDownloadedSkills(): Promise<StoredSkill[]> {
   return totDb.skills.toArray();
 }
 
-export async function getDownloadManifest(
-  skillId: string,
-): Promise<DownloadManifest | undefined> {
+export async function getDownloadManifest(skillId: string): Promise<DownloadManifest | undefined> {
   const raw = await totDb.downloadManifests.get(skillId);
   return raw ? downloadManifestSchema.parse(raw) : undefined;
 }
 
 export async function upsertDownloadManifest(
-  partial: Pick<DownloadManifest, 'skillId' | 'contentVersion' | 'downloadedAt' | 'offlineReady'> & {
+  partial: Pick<
+    DownloadManifest,
+    'skillId' | 'contentVersion' | 'downloadedAt' | 'offlineReady'
+  > & {
     assetsReady?: boolean;
   },
 ): Promise<DownloadManifest> {

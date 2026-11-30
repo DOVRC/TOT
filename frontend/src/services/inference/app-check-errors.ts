@@ -23,7 +23,9 @@ export function detectAppCheckFailure(message: string): AppCheckFailureInfo | nu
   if (!looksLike403) return null;
 
   const code =
-    lower.includes('app check') || lower.includes('appcheck') || lower.includes('fetch-status-error')
+    lower.includes('app check') ||
+    lower.includes('appcheck') ||
+    lower.includes('fetch-status-error')
       ? 'APP_CHECK_DENIED'
       : 'APP_CHECK_LIKELY';
 

@@ -32,7 +32,9 @@ export function InferenceMeta(props: {
       </div>
       <div>
         <dt className="muted">Human authorization</dt>
-        <dd className="font-medium">{props.humanAuthorizationRequired ? 'Required' : 'Not required'}</dd>
+        <dd className="font-medium">
+          {props.humanAuthorizationRequired ? 'Required' : 'Not required'}
+        </dd>
       </div>
       <div>
         <dt className="muted">Validation</dt>

@@ -41,9 +41,7 @@ export function authPopupBlockedGuidance(): string {
   );
 }
 
-export function subscribeAuthSession(
-  onChange: (state: AuthSessionState) => void,
-): () => void {
+export function subscribeAuthSession(onChange: (state: AuthSessionState) => void): () => void {
   const runtime = getFirebaseRuntime();
   if (runtime.status !== 'ready') {
     onChange({
@@ -84,10 +82,7 @@ export async function signInWithGoogle(): Promise<AuthSessionState> {
   if (runtime.status !== 'ready') {
     return {
       status: 'unavailable',
-      reason:
-        runtime.status === 'not_configured'
-          ? 'Firebase is not configured.'
-          : runtime.message,
+      reason: runtime.status === 'not_configured' ? 'Firebase is not configured.' : runtime.message,
     };
   }
 

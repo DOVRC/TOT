@@ -20,7 +20,11 @@ import {
   upsertStep,
   validateImageFile,
 } from '../../src/services/master';
-import { clearLocalProductData, listDownloadedSkills, totDb } from '../../src/services/persistence/db';
+import {
+  clearLocalProductData,
+  listDownloadedSkills,
+  totDb,
+} from '../../src/services/persistence/db';
 import { resolveInferenceMode } from '../../src/services/inference/policy';
 import { InferencePolicyError } from '../../src/services/inference/types';
 import type { SkillCardSynthesis, SkillDraft } from '../../src/domain/schemas';

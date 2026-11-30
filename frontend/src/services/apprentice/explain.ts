@@ -54,10 +54,16 @@ export async function explainPublicSkillCard(params: {
 }): Promise<{ explanation: SkillExplanation; meta: InferenceResult<string> }> {
   const question = params.question.trim();
   if (!question) {
-    throw new InferencePolicyError('EMPTY_QUESTION', 'Ask a specific question about this Skill Card.');
+    throw new InferencePolicyError(
+      'EMPTY_QUESTION',
+      'Ask a specific question about this Skill Card.',
+    );
   }
   if (question.length > 500) {
-    throw new InferencePolicyError('QUESTION_TOO_LONG', 'Keep Ask TOT questions under 500 characters.');
+    throw new InferencePolicyError(
+      'QUESTION_TOO_LONG',
+      'Keep Ask TOT questions under 500 characters.',
+    );
   }
 
   const publicContext = buildPublicExplanationContext(params.skill, params.focus);

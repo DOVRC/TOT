@@ -97,10 +97,7 @@ export function setDraftStage(draft: SkillDraft, stage: MasterStudioStage): Skil
   return { ...draft, stage, updatedAt: nowIso() };
 }
 
-export function updateDraftMeta(
-  draft: SkillDraft,
-  meta: Partial<SkillDraft['meta']>,
-): SkillDraft {
+export function updateDraftMeta(draft: SkillDraft, meta: Partial<SkillDraft['meta']>): SkillDraft {
   return bumpContentVersion({
     ...draft,
     meta: { ...draft.meta, ...meta, id: draft.id },

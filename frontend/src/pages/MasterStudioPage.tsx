@@ -100,22 +100,23 @@ export function MasterStudioPage() {
     })();
   }, [refreshDraftList]);
 
-  const persist = useCallback(async (next: SkillDraft) => {
-    setDraft(next);
-    setAutosave('saving');
-    try {
-      const saved = await autosaveDraft(next);
-      setDraft(saved);
-      setAutosave('saved');
-      await refreshDraftList();
-    } catch {
-      setAutosave('error');
-    }
-  }, [refreshDraftList]);
+  const persist = useCallback(
+    async (next: SkillDraft) => {
+      setDraft(next);
+      setAutosave('saving');
+      try {
+        const saved = await autosaveDraft(next);
+        setDraft(saved);
+        setAutosave('saved');
+        await refreshDraftList();
+      } catch {
+        setAutosave('error');
+      }
+    },
+    [refreshDraftList],
+  );
 
-  const exampleSignature = draft?.examples
-    .map((e) => `${e.id}:${e.localAssetKey ?? ''}`)
-    .join('|');
+  const exampleSignature = draft?.examples.map((e) => `${e.id}:${e.localAssetKey ?? ''}`).join('|');
 
   useEffect(() => {
     if (!draft) return;
@@ -149,10 +150,7 @@ export function MasterStudioPage() {
     [draft, activeStepId],
   );
 
-  const approved = useMemo(
-    () => (draft ? getApprovedObservations(draft) : []),
-    [draft],
-  );
+  const approved = useMemo(() => (draft ? getApprovedObservations(draft) : []), [draft]);
 
   if (!draft || !activeStep) {
     return (
@@ -425,12 +423,18 @@ export function MasterStudioPage() {
       <StageNav stage={draft.stage} onSelect={go} />
 
       {error ? (
-        <div className="rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,white)] p-3 text-sm" role="alert">
+        <div
+          className="rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,white)] p-3 text-sm"
+          role="alert"
+        >
           {error}
         </div>
       ) : null}
       {statusNote ? (
-        <div className="rounded-xl border border-[var(--gold)] bg-[var(--surface)] p-3 text-sm" role="status">
+        <div
+          className="rounded-xl border border-[var(--gold)] bg-[var(--surface)] p-3 text-sm"
+          role="status"
+        >
           {statusNote}
         </div>
       ) : null}
@@ -484,7 +488,9 @@ export function MasterStudioPage() {
               className="mt-1 w-full rounded-xl border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-white/70 px-3 py-2"
               rows={3}
               value={draft.meta.description}
-              onChange={(e) => void persist(updateDraftMeta(draft, { description: e.target.value }))}
+              onChange={(e) =>
+                void persist(updateDraftMeta(draft, { description: e.target.value }))
+              }
             />
           </label>
           <Field
@@ -697,8 +703,8 @@ export function MasterStudioPage() {
           <h2 className="font-display text-3xl">Contrastive visual analysis</h2>
           <p className="text-sm muted">
             Operation <code>{'master.private_example_analysis'}</code> runs{' '}
-            <strong>ONLY_ON_DEVICE</strong> per photograph, then compares structured notes on-device.
-            Cloud fallback for private images is forbidden.
+            <strong>ONLY_ON_DEVICE</strong> per photograph, then compares structured notes
+            on-device. Cloud fallback for private images is forbidden.
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
@@ -767,7 +773,10 @@ export function MasterStudioPage() {
               .map((obs) => {
                 const review = draft.reviews.find((r) => r.observationId === obs.id);
                 return (
-                  <article key={obs.id} className="rounded-xl bg-[var(--surface)] p-4 text-sm space-y-2">
+                  <article
+                    key={obs.id}
+                    className="rounded-xl bg-[var(--surface)] p-4 text-sm space-y-2"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="font-medium leading-relaxed">{obs.observation}</p>
                       <span className="text-xs uppercase tracking-wide">
@@ -776,7 +785,9 @@ export function MasterStudioPage() {
                     </div>
                     {obs.evidence ? <p className="muted">Evidence: {obs.evidence}</p> : null}
                     {obs.candidateAcceptanceCriterion ? (
-                      <p className="muted">Candidate criterion: {obs.candidateAcceptanceCriterion}</p>
+                      <p className="muted">
+                        Candidate criterion: {obs.candidateAcceptanceCriterion}
+                      </p>
                     ) : null}
                     <p className="text-xs muted">Support: {obs.supportStatus}</p>
                     <div className="flex flex-wrap gap-2">
@@ -887,8 +898,8 @@ export function MasterStudioPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--obsidian)] px-4 py-2 text-sm text-[var(--ivory)] disabled:opacity-60"
             onClick={() => void authorizeCloud()}
           >
-            {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Check size={16} />}
-            I authorize cloud synthesis of this payload
+            {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Check size={16} />}I
+            authorize cloud synthesis of this payload
           </button>
         </section>
       ) : null}
@@ -969,8 +980,8 @@ export function MasterStudioPage() {
         <section className="panel space-y-4 rounded-2xl p-6">
           <h2 className="font-display text-3xl">Save and transfer</h2>
           <p className="text-sm muted">
-            Local save and portable export work offline. Remote Firestore publication requires sign-in
-            and a separate publication consent — never uploads private photographs.
+            Local save and portable export work offline. Remote Firestore publication requires
+            sign-in and a separate publication consent — never uploads private photographs.
           </p>
           <InferenceMeta
             requestedMode="ONLY_IN_CLOUD"
@@ -1093,9 +1104,8 @@ export function MasterStudioPage() {
                   setBusy(true);
                   setError(null);
                   try {
-                    const { unpublishSkillFromFirestore } = await import(
-                      '../services/firestore/skills-repository'
-                    );
+                    const { unpublishSkillFromFirestore } =
+                      await import('../services/firestore/skills-repository');
                     await unpublishSkillFromFirestore(draft.synthesizedCard!.id);
                     setStatusNote(
                       `Unpublished ${draft.synthesizedCard!.id} from Community Library (versions retained).`,
@@ -1199,9 +1209,7 @@ function ExampleColumn(props: {
           <input
             className="w-full rounded-lg border border-[color-mix(in_srgb,var(--gold)_30%,transparent)] bg-white/70 px-2 py-1 text-xs"
             placeholder={props.tone === 'danger' ? 'Common mistake' : 'Expected result'}
-            value={
-              props.tone === 'danger' ? (ex.commonMistake ?? '') : (ex.expectedResult ?? '')
-            }
+            value={props.tone === 'danger' ? (ex.commonMistake ?? '') : (ex.expectedResult ?? '')}
             onChange={(e) =>
               props.onNote(
                 ex,

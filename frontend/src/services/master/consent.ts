@@ -124,7 +124,10 @@ export async function assertValidConsentForSynthesis(params: {
 }): Promise<ConsentDecision> {
   const consent = await getConsentDecision(params.consentId);
   if (!consent) {
-    throw new InferencePolicyError('CONSENT_MISSING', 'Cloud synthesis requires an explicit consent record.');
+    throw new InferencePolicyError(
+      'CONSENT_MISSING',
+      'Cloud synthesis requires an explicit consent record.',
+    );
   }
   if (!consent.approvedForCloud) {
     throw new InferencePolicyError('CONSENT_DENIED', 'Cloud synthesis was not authorized.');

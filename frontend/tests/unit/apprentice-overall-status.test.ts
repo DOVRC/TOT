@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { precisionDiagonalFoldSkillFixture } from '../../src/domain/fixtures/precision-diagonal-fold-skill';
-import { runPrivateCriterionAssessment, storePracticePhotograph } from '../../src/services/apprentice';
+import {
+  runPrivateCriterionAssessment,
+  storePracticePhotograph,
+} from '../../src/services/apprentice';
 import * as persistence from '../../src/services/persistence/db';
 import { clearLocalProductData } from '../../src/services/persistence/db';
 import { runFirebaseInference } from '../../src/services/inference/firebase-adapter';

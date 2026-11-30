@@ -86,10 +86,7 @@ function validateSynthesisReferences(
   }
 }
 
-export function mapSynthesisToSkillCard(
-  draft: SkillDraft,
-  synthesis: SkillCardSynthesis,
-): Skill {
+export function mapSynthesisToSkillCard(draft: SkillDraft, synthesis: SkillCardSynthesis): Skill {
   const stamp = new Date().toISOString();
   const steps = synthesis.steps
     .map((step, index) => {

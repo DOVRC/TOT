@@ -104,7 +104,9 @@ export async function runPrivateCriterionAssessment(params: {
   byteLength?: number;
   options?: InferenceExecutionOptions;
 }): Promise<{ attempt: PracticeAttempt; feedback: PracticeFeedback }> {
-  const criteria = params.step.acceptanceCriteria.filter((c) => c.expertApproved && !c.unverifiable);
+  const criteria = params.step.acceptanceCriteria.filter(
+    (c) => c.expertApproved && !c.unverifiable,
+  );
   if (criteria.length === 0) {
     throw new InferencePolicyError(
       'NO_APPROVED_CRITERIA',
@@ -150,10 +152,7 @@ export async function runPrivateCriterionAssessment(params: {
 
   const parsed = privateCriterionAssessmentModelSchema.safeParse(parseJsonObject(result.data));
   if (!parsed.success) {
-    throw new InferenceRuntimeError(
-      'STRUCTURED_OUTPUT_VALIDATION_FAILED',
-      parsed.error.message,
-    );
+    throw new InferenceRuntimeError('STRUCTURED_OUTPUT_VALIDATION_FAILED', parsed.error.message);
   }
 
   const allowedIds = new Set(criteria.map((c) => c.id));
@@ -193,9 +192,7 @@ export async function runPrivateCriterionAssessment(params: {
 
   const priorNeedsWork = await countPriorNeedsWorkAttempts(params.skill.id, params.step.id);
   const failed = criterionObservations.some((c) => c.status === 'NOT_SATISFIED');
-  const hints = failed
-    ? selectProgressiveHints(params.step, priorNeedsWork + 1)
-    : [];
+  const hints = failed ? selectProgressiveHints(params.step, priorNeedsWork + 1) : [];
   const corrections = criterionCorrectionsForFailures(params.step, criterionObservations);
 
   const attempt = {
@@ -216,9 +213,7 @@ export async function runPrivateCriterionAssessment(params: {
     operation: APPRENTICE_ASSESSMENT_OPERATION,
     criterionObservations,
     detectedMistakes: parsed.data.detectedMistakes,
-    suggestedCorrections: [
-      ...new Set([...parsed.data.suggestedCorrections, ...corrections]),
-    ],
+    suggestedCorrections: [...new Set([...parsed.data.suggestedCorrections, ...corrections])],
     progressiveHintsShown: hints,
     insufficientEvidence,
     overallStatus: deriveOverallStatus(criterionObservations, insufficientEvidence),

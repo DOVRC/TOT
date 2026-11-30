@@ -3,11 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { LoaderCircle, Upload } from 'lucide-react';
 import { origamiCraneFixture } from '../domain/fixtures/origami-crane';
 import { precisionDiagonalFoldSkillFixture } from '../domain/fixtures/precision-diagonal-fold-skill';
-import type {
-  CriterionAssessmentStatus,
-  PracticeFeedback,
-  Skill,
-} from '../domain/schemas';
+import type { CriterionAssessmentStatus, PracticeFeedback, Skill } from '../domain/schemas';
 import { SkillCardViewer } from '../features/master-studio/SkillCardViewer';
 import { InferenceMeta } from '../features/master-studio/InferenceMeta';
 import {
@@ -35,13 +31,41 @@ type ManualMarks = Record<string, CriterionAssessmentStatus>;
 
 /** Clearly labeled synthetic engineering fixtures — not real learner photographs. */
 const SYNTHETIC_QA_FIXTURES = [
-  { id: 'qa-correct-diagonal', label: 'SYNTHETIC QA: correct diagonal', path: '/fixtures/qa-synthetic/qa-correct-diagonal.png' },
-  { id: 'qa-incorrect-skew', label: 'SYNTHETIC QA: incorrect skew', path: '/fixtures/qa-synthetic/qa-incorrect-skew.png' },
-  { id: 'qa-misaligned-corners', label: 'SYNTHETIC QA: misaligned corners', path: '/fixtures/qa-synthetic/qa-misaligned-corners.png' },
-  { id: 'qa-uneven-edges', label: 'SYNTHETIC QA: uneven edges', path: '/fixtures/qa-synthetic/qa-uneven-edges.png' },
-  { id: 'qa-obscured', label: 'SYNTHETIC QA: obscured evidence', path: '/fixtures/qa-synthetic/qa-obscured.png' },
-  { id: 'qa-blurred', label: 'SYNTHETIC QA: blurred', path: '/fixtures/qa-synthetic/qa-blurred.png' },
-  { id: 'qa-unrelated-object', label: 'SYNTHETIC QA: unrelated object', path: '/fixtures/qa-synthetic/qa-unrelated-object.png' },
+  {
+    id: 'qa-correct-diagonal',
+    label: 'SYNTHETIC QA: correct diagonal',
+    path: '/fixtures/qa-synthetic/qa-correct-diagonal.png',
+  },
+  {
+    id: 'qa-incorrect-skew',
+    label: 'SYNTHETIC QA: incorrect skew',
+    path: '/fixtures/qa-synthetic/qa-incorrect-skew.png',
+  },
+  {
+    id: 'qa-misaligned-corners',
+    label: 'SYNTHETIC QA: misaligned corners',
+    path: '/fixtures/qa-synthetic/qa-misaligned-corners.png',
+  },
+  {
+    id: 'qa-uneven-edges',
+    label: 'SYNTHETIC QA: uneven edges',
+    path: '/fixtures/qa-synthetic/qa-uneven-edges.png',
+  },
+  {
+    id: 'qa-obscured',
+    label: 'SYNTHETIC QA: obscured evidence',
+    path: '/fixtures/qa-synthetic/qa-obscured.png',
+  },
+  {
+    id: 'qa-blurred',
+    label: 'SYNTHETIC QA: blurred',
+    path: '/fixtures/qa-synthetic/qa-blurred.png',
+  },
+  {
+    id: 'qa-unrelated-object',
+    label: 'SYNTHETIC QA: unrelated object',
+    path: '/fixtures/qa-synthetic/qa-unrelated-object.png',
+  },
 ] as const;
 
 export function ApprenticePage() {
@@ -81,7 +105,7 @@ export function ApprenticePage() {
       setCatalog(skills);
       const preferred =
         (skillId
-          ? (await getSkillById(skillId)) ?? skills.find((s) => s.id === skillId) ?? null
+          ? ((await getSkillById(skillId)) ?? skills.find((s) => s.id === skillId) ?? null)
           : null) ??
         skills.find((s) => s.id === precisionDiagonalFoldSkillFixture.id) ??
         skills[0] ??
@@ -230,8 +254,8 @@ export function ApprenticePage() {
         <p className="mt-3 muted max-w-2xl">
           Practice privately with on-device photographs. Visual assessment stays{' '}
           <strong>ONLY_ON_DEVICE</strong> with no cloud fallback. Ask TOT can clarify approved Skill
-          Card text using <strong>PREFER_ON_DEVICE</strong> on public fields only. On-device judgments
-          are assistive — not a certified accuracy guarantee.
+          Card text using <strong>PREFER_ON_DEVICE</strong> on public fields only. On-device
+          judgments are assistive — not a certified accuracy guarantee.
         </p>
       </header>
 
@@ -336,7 +360,8 @@ export function ApprenticePage() {
         >
           {askBusy ? (
             <span className="inline-flex items-center gap-2">
-              <LoaderCircle className="animate-spin" size={16} /> Asking on-device (may take a while)…
+              <LoaderCircle className="animate-spin" size={16} /> Asking on-device (may take a
+              while)…
             </span>
           ) : (
             'Ask about this Skill Card'
@@ -383,8 +408,7 @@ export function ApprenticePage() {
                 .filter((c) => c.expertApproved && !c.unverifiable)
                 .map((c) => (
                   <li key={c.id}>
-                    <strong>{c.description}:</strong>{' '}
-                    {c.captureGuidance || c.observableEvidence}
+                    <strong>{c.description}:</strong> {c.captureGuidance || c.observableEvidence}
                     {(c.requiredVisibleFeatures?.length ?? 0) > 0
                       ? ` · Need visible: ${c.requiredVisibleFeatures!.join(', ')}`
                       : ''}
@@ -554,8 +578,7 @@ export function ApprenticePage() {
                     <p className="mt-1">{row.observation}</p>
                     {row.supportingObservation ? (
                       <p className="muted mt-1 text-xs">
-                        Evidence: {row.evidenceAvailability ?? '—'} ·{' '}
-                        {row.supportingObservation}
+                        Evidence: {row.evidenceAvailability ?? '—'} · {row.supportingObservation}
                         {row.invariantAdjusted ? ' · adjusted by invariants' : ''}
                       </p>
                     ) : null}

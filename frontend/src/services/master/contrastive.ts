@@ -164,10 +164,7 @@ export async function runContrastiveVisualAnalysis(
       label: example.label,
     });
     if (!parsed.success) {
-      throw new InferenceRuntimeError(
-        'STRUCTURED_OUTPUT_VALIDATION_FAILED',
-        parsed.error.message,
-      );
+      throw new InferenceRuntimeError('STRUCTURED_OUTPUT_VALIDATION_FAILED', parsed.error.message);
     }
     perImage.push(parsed.data);
     sources.push(result.actualSource);

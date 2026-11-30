@@ -56,10 +56,7 @@ export function isMandatoryCriterionComplete(
   return status === 'SATISFIED' || status === 'NOT_APPLICABLE';
 }
 
-export function selectProgressiveHints(
-  step: SkillStep,
-  priorNeedsWorkCount: number,
-): string[] {
+export function selectProgressiveHints(step: SkillStep, priorNeedsWorkCount: number): string[] {
   const hints = step.progressiveHints;
   if (hints.length === 0) return [];
   if (priorNeedsWorkCount <= 0) return [];
@@ -167,7 +164,9 @@ export async function recordManualPracticeAssessment(params: {
   byteLength?: number;
   marks: Array<{ criterionId: string; status: CriterionAssessmentStatus; observation: string }>;
 }): Promise<{ attempt: PracticeAttempt; feedback: PracticeFeedback }> {
-  const approved = params.step.acceptanceCriteria.filter((c) => c.expertApproved && !c.unverifiable);
+  const approved = params.step.acceptanceCriteria.filter(
+    (c) => c.expertApproved && !c.unverifiable,
+  );
   const allowed = new Set(approved.map((c) => c.id));
   for (const mark of params.marks) {
     if (!allowed.has(mark.criterionId)) {
@@ -190,8 +189,7 @@ export async function recordManualPracticeAssessment(params: {
       criterionId: mark.criterionId,
       observation: `[MANUAL] ${mark.observation}`,
       status: mark.status,
-      met:
-        mark.status === 'SATISFIED' ? true : mark.status === 'NOT_SATISFIED' ? false : null,
+      met: mark.status === 'SATISFIED' ? true : mark.status === 'NOT_SATISFIED' ? false : null,
     };
   });
 

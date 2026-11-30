@@ -467,9 +467,7 @@ export type PracticeAttempt = z.infer<typeof practiceAttemptSchema>;
 export type PracticeFeedback = z.infer<typeof practiceFeedbackSchema>;
 export type CriterionAssessmentStatus = z.infer<typeof criterionAssessmentStatusSchema>;
 export type EvidenceAvailability = z.infer<typeof evidenceAvailabilitySchema>;
-export type PrivateCriterionAssessmentModel = z.infer<
-  typeof privateCriterionAssessmentModelSchema
->;
+export type PrivateCriterionAssessmentModel = z.infer<typeof privateCriterionAssessmentModelSchema>;
 export type InferenceRecord = z.infer<typeof inferenceRecordSchema>;
 export type DownloadManifest = z.infer<typeof downloadManifestSchema>;
 export type SynchronizationOperation = z.infer<typeof synchronizationOperationSchema>;

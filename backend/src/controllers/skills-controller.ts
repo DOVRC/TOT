@@ -19,7 +19,9 @@ import { notImplemented } from '../domain/errors.js';
  */
 
 export async function listSkillsHandler(_request: FastifyRequest, _reply: FastifyReply) {
-  throw notImplemented('GET /api/v1/skills (authoritative path: Firestore client Community Library)');
+  throw notImplemented(
+    'GET /api/v1/skills (authoritative path: Firestore client Community Library)',
+  );
 }
 
 export async function getSkillHandler(_request: FastifyRequest, _reply: FastifyReply) {
@@ -27,11 +29,15 @@ export async function getSkillHandler(_request: FastifyRequest, _reply: FastifyR
 }
 
 export async function createSkillHandler(_request: FastifyRequest, _reply: FastifyReply) {
-  throw notImplemented('POST /api/v1/skills (authoritative path: local Dexie + optional Firestore client)');
+  throw notImplemented(
+    'POST /api/v1/skills (authoritative path: local Dexie + optional Firestore client)',
+  );
 }
 
 export async function patchSkillHandler(_request: FastifyRequest, _reply: FastifyReply) {
-  throw notImplemented('PATCH /api/v1/skills/:id (authoritative path: local Dexie + Firestore client)');
+  throw notImplemented(
+    'PATCH /api/v1/skills/:id (authoritative path: local Dexie + Firestore client)',
+  );
 }
 
 export async function publishSkillHandler(_request: FastifyRequest, _reply: FastifyReply) {

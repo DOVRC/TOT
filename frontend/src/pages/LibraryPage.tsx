@@ -143,9 +143,7 @@ export function LibraryPage() {
               </div>
               <div>
                 <dt className="muted">Status</dt>
-                <dd>
-                  {skill.humanApprovedAt ? 'Human-approved' : skill.publicationStatus}
-                </dd>
+                <dd>{skill.humanApprovedAt ? 'Human-approved' : skill.publicationStatus}</dd>
               </div>
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -196,9 +194,7 @@ export function LibraryPage() {
                           Boolean(skill.fixture),
                           false,
                         );
-                        setMessage(
-                          `Unpublished ${skill.id} from Community (versions retained).`,
-                        );
+                        setMessage(`Unpublished ${skill.id} from Community (versions retained).`);
                         await refresh();
                       } catch (err) {
                         setMessage(err instanceof Error ? err.message : 'Unpublish failed');
@@ -224,9 +220,7 @@ export function LibraryPage() {
                         try {
                           const runtime = getFirebaseRuntime();
                           const uid =
-                            runtime.status === 'ready'
-                              ? runtime.auth.currentUser?.uid
-                              : undefined;
+                            runtime.status === 'ready' ? runtime.auth.currentUser?.uid : undefined;
                           if (!uid) {
                             throw new Error('Sign in via Settings before Community publication.');
                           }

@@ -27,10 +27,7 @@ export function applyObservationReview(
     reviewedAt: new Date().toISOString(),
   };
 
-  const reviews = [
-    ...draft.reviews.filter((r) => r.observationId !== observationId),
-    review,
-  ];
+  const reviews = [...draft.reviews.filter((r) => r.observationId !== observationId), review];
 
   const observations = draft.observations.map((o) => {
     if (o.id !== observationId) return o;
@@ -121,7 +118,10 @@ export function addExpertObservation(
   });
 }
 
-export function observationProvenanceLabel(observation: ExpertObservation, draft: SkillDraft): string {
+export function observationProvenanceLabel(
+  observation: ExpertObservation,
+  draft: SkillDraft,
+): string {
   const review = draft.reviews.find((r) => r.observationId === observation.id);
   if (observation.origin === 'expert_authored') return 'Expert-authored';
   if (!review || review.status === 'unreviewed') return 'AI suggestion — unreviewed';

@@ -30,9 +30,9 @@ export function SettingsPage() {
         <h2 className="font-display text-2xl">Account (Firebase Authentication)</h2>
         <p className="text-sm muted">
           Sign-in is optional for Master Studio drafts and Apprentice practice. Local skills remain
-          usable while signed out. Publishing Skill Card metadata to Firestore requires Google
-          Auth. Backend skill HTTP routes remain explicit 501 — publication uses the client
-          Firestore path.
+          usable while signed out. Publishing Skill Card metadata to Firestore requires Google Auth.
+          Backend skill HTTP routes remain explicit 501 — publication uses the client Firestore
+          path.
         </p>
         {authState.status === 'signed_in' ? (
           <p className="text-sm">

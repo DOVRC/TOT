@@ -36,7 +36,8 @@ export function buildManuallyAuthoredSkillCard(draft: SkillDraft): Skill {
         commonFailureConditions: [] as string[],
         correctiveHints: [] as string[],
         expertApproved: true,
-        supportStatus: o.supportStatus === 'supported' ? ('supported' as const) : ('uncertain' as const),
+        supportStatus:
+          o.supportStatus === 'supported' ? ('supported' as const) : ('uncertain' as const),
         insufficientEvidenceConditions: o.additionalEvidenceNeeded
           ? [o.additionalEvidenceNeeded]
           : ([] as string[]),
@@ -49,16 +50,15 @@ export function buildManuallyAuthoredSkillCard(draft: SkillDraft): Skill {
         id: step.id,
         order: step.order,
         title: step.title,
-        instructions:
-          step.instructions ||
-          'Follow the expert-approved observations for this step.',
+        instructions: step.instructions || 'Follow the expert-approved observations for this step.',
         correctExamples: examples
           .filter((e) => e.label === 'correct')
           .map((e) => ({
             id: e.id,
             kind: 'correct' as const,
             caption: e.expertExplanation || e.expectedResult || 'Correct example (local only)',
-            notes: 'Private photograph remains local; not included in portable metadata by default.',
+            notes:
+              'Private photograph remains local; not included in portable metadata by default.',
           })),
         incorrectExamples: examples
           .filter((e) => e.label === 'incorrect')
@@ -66,7 +66,8 @@ export function buildManuallyAuthoredSkillCard(draft: SkillDraft): Skill {
             id: e.id,
             kind: 'incorrect' as const,
             caption: e.commonMistake || e.expertExplanation || 'Incorrect example (local only)',
-            notes: 'Private photograph remains local; not included in portable metadata by default.',
+            notes:
+              'Private photograph remains local; not included in portable metadata by default.',
           })),
         acceptanceCriteria:
           criteriaFromObs.length > 0

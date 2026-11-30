@@ -31,7 +31,9 @@ async function getDocOrAbsent(ref: DocumentReference): Promise<DocumentSnapshot>
     return await getDoc(ref);
   } catch (err) {
     const code =
-      err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+      err && typeof err === 'object' && 'code' in err
+        ? String((err as { code: unknown }).code)
+        : '';
     if (code === 'permission-denied') {
       return {
         exists: () => false,

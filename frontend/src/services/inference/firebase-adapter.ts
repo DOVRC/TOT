@@ -66,12 +66,7 @@ function apprenticeCriterionSchema() {
           properties: {
             criterionId: Schema.string(),
             status: Schema.enumString({
-              enum: [
-                'SATISFIED',
-                'NOT_SATISFIED',
-                'INSUFFICIENT_EVIDENCE',
-                'NOT_APPLICABLE',
-              ],
+              enum: ['SATISFIED', 'NOT_SATISFIED', 'INSUFFICIENT_EVIDENCE', 'NOT_APPLICABLE'],
             }),
             observation: Schema.string(),
             evidenceAvailability: Schema.enumString({
@@ -93,9 +88,7 @@ function apprenticeCriterionSchema() {
   });
 }
 
-function resolveStructuredProfile(
-  request: InferenceRequest,
-): StructuredOutputProfile {
+function resolveStructuredProfile(request: InferenceRequest): StructuredOutputProfile {
   if (request.structuredOutput) return request.structuredOutput;
   return request.kind === 'visual' ? 'master_visual' : 'none';
 }
@@ -106,10 +99,7 @@ function schemaForProfile(profile: StructuredOutputProfile) {
   return null;
 }
 
-function createModel(
-  mode: InferenceModeName,
-  profile: StructuredOutputProfile,
-): GenerativeModel {
+function createModel(mode: InferenceModeName, profile: StructuredOutputProfile): GenerativeModel {
   const runtime = getFirebaseRuntime();
   if (runtime.status !== 'ready') {
     throw new InferenceRuntimeError(

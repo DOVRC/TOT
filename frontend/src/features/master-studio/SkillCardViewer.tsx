@@ -13,7 +13,9 @@ export function SkillCardViewer(props: {
   return (
     <article className="space-y-4">
       <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">{props.skill.category}</p>
+        <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">
+          {props.skill.category}
+        </p>
         <h2 className="font-display text-3xl">{props.skill.title}</h2>
         <p className="text-sm muted leading-relaxed">{props.skill.description}</p>
         <div className="flex flex-wrap gap-3 text-xs muted">
@@ -27,7 +29,9 @@ export function SkillCardViewer(props: {
                 ? 'Draft — not published'
                 : props.skill.publicationStatus}
           </span>
-          <span>{props.skill.remotePublished ? 'Remotely published' : 'Not remotely published'}</span>
+          <span>
+            {props.skill.remotePublished ? 'Remotely published' : 'Not remotely published'}
+          </span>
         </div>
       </header>
 
@@ -69,7 +73,10 @@ export function SkillCardViewer(props: {
             <h4 className="text-sm font-medium">Acceptance criteria</h4>
             <ul className="mt-2 space-y-2">
               {step.acceptanceCriteria.map((c) => (
-                <li key={c.id} className="rounded-xl bg-[color-mix(in_srgb,white_55%,transparent)] p-3 text-sm">
+                <li
+                  key={c.id}
+                  className="rounded-xl bg-[color-mix(in_srgb,white_55%,transparent)] p-3 text-sm"
+                >
                   <p className="font-medium">{c.description}</p>
                   <p className="mt-1 muted">{c.observableEvidence}</p>
                   <p className="mt-1 text-xs">
