@@ -1,99 +1,117 @@
 # TOT — Transfer of Techniques
 
-**Don't just preserve knowledge. Preserve the ability to do.**  
-Secondary tagline: *Knowledge beyond words.*
+**Don't just preserve knowledge. Preserve the ability to do.**
 
-TOT is a hybrid AI web application for Google's **#BuildHybridAI 2026** hackathon. Experts capture correct and incorrect examples of a practical skill. AI helps structure observations into a portable Skill Card. Apprentices practice privately with on-device visual feedback.
+TOT is a hybrid AI web product for capturing, validating, transferring, and privately assessing practical human skills. Built for Google's **[#BuildHybridAI 2026](https://firebasehybridaihackathon.devpost.com/)** using **Firebase AI Logic** on Chrome (Gemini Nano on-device + cloud modes).
 
-Team: **Daniel Ossa Velásquez** and **Yulian Bedoya**  
-License: **Apache 2.0**
+Team: **Daniel Ossa Velásquez** and **Yulian Bedoya** · License: **Apache 2.0** (`LICENSE`)
 
-## Why TOT is different
+Hosting (when deployed): https://tot-ai-44de9.web.app · Firebase project: `tot-ai-44de9`
 
-- Contrastive learning from correct vs incorrect examples
-- Expert-approved acceptance criteria
-- Hybrid local + cloud intelligence through Firebase AI Logic
-- Private visual feedback that never auto-falls back to cloud
-- Offline practice for downloaded skills
-- Human ownership of knowledge
+## Problem
 
-TOT does **not** fine-tune or train models in the MVP. It uses contextual inference over human-approved examples.
+Organizations lose procedural skill when experts leave. Documents and videos describe *what* was done; they rarely encode *how to know it was done well*. Generic tutors also risk uploading private practice photographs to the cloud.
 
-## Current product surface
+## What TOT does
 
-- **AI Diagnostics** — hybrid feasibility tests (Phase 1)
-- **Master Studio** — capture → contrast → review → consent → synthesize → save/export (Phase 2)
-- **Skill Library** — local/imported Skill Cards (no Firestore sync yet)
-- **Apprentice Mode** — Skill Card viewer (assessment arrives in Phase 3)
+1. **Master Studio** — Experts capture correct vs incorrect examples, run **on-device** contrastive analysis, approve observations, optionally authorize cloud Skill Card synthesis, or finalize a **`MANUALLY_AUTHORED`** card when cloud is unavailable.
+2. **Skill Cards** — Portable, human-approved criteria and steps (local IndexedDB + optional Firestore metadata publish).
+3. **Apprentice Mode** — Learners practice with **private** photographs assessed **ONLY_ON_DEVICE** (no cloud fallback). **Ask TOT** clarifies approved public text with `PREFER_ON_DEVICE`.
+4. **Try TOT** — No-account demo from the Overview page into a labeled fixture Skill Card.
 
-See `docs/PROJECT_STATUS.md` for verified vs pending runtime evidence.
+TOT does **not** train or fine-tune models. It runs contextual inference over human-approved examples.
 
-## Architecture
+## Hybrid AI architecture
 
-This repository contains two independently runnable applications:
+```mermaid
+flowchart LR
+  subgraph device [Browser / Chrome]
+    MS[Master Studio private photos]
+    AP[Apprentice practice photos]
+    ASK[Ask TOT public text]
+    Nano[Gemini Nano via Firebase AI Logic]
+    IDB[(IndexedDB neverSync)]
+  end
+  subgraph cloud [Firebase]
+    AI[Firebase AI Logic cloud]
+    FS[(Firestore metadata)]
+    AC[App Check]
+  end
+  MS -->|ONLY_ON_DEVICE| Nano
+  AP -->|ONLY_ON_DEVICE| Nano
+  ASK -->|PREFER_ON_DEVICE| Nano
+  ASK -.->|policy allows public text only; cloud not runtime-verified| AI
+  MS -->|consent + App Check| AI
+  FS --- AC
+  MS --> IDB
+  AP --> IDB
+```
 
-| App | Stack | Default URL |
+| Operation | Classification | Mode |
 | --- | --- | --- |
-| `frontend/` | React, Vite, Tailwind, Firebase Web SDK, Dexie, PWA | http://127.0.0.1:5173 |
-| `backend/` | Node.js, Fastify, Firebase Admin, Zod | http://127.0.0.1:8000 |
+| Expert example / contrastive analysis | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` |
+| Cloud Skill Card synthesis | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` (consent; currently App Check blocked) |
+| Apprentice criterion assessment | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` |
+| Ask TOT explanation | `PUBLIC` | `PREFER_ON_DEVICE` |
 
-Shared versioned contracts live in `contracts/`. There is no coupled root workspace.
+Private photographs never enter the sync queue (`neverSync: true`).
 
-## Firebase project
+## Repository layout
 
-- Project: **TOT AI** (`tot-ai-44de9`)
-- Hosting URL: https://tot-ai-44de9.web.app
-- Billing: Spark (free). Do not upgrade unless authorized.
-- Local CLI default: `.firebaserc`
+| Path | Role |
+| --- | --- |
+| `frontend/` | React + Vite + Firebase Web SDK + Dexie PWA — independently runnable |
+| `backend/` | Fastify + Firebase Admin — optional; skill HTTP routes intentionally `501` |
+| `contracts/` | OpenAPI / shared schemas |
+| `firebase/` | Firestore rules + emulator unit tests |
+| `docs/` | Status, submission, architecture |
+
+No root npm workspace couples the apps.
 
 ## Quick start (Windows)
 
-1. Install Node.js 20+ (22 LTS recommended).
-2. Double-click `setup.bat` (does not require Firebase CLI auth).
-3. Confirm `frontend/.env.local` and `backend/.env.local` use project `tot-ai-44de9` (see `docs/FIREBASE_SETUP.md`).
-4. Double-click `start.bat`.
-
-Independent terminals:
+1. Node.js 20+ (22 LTS recommended).
+2. Run `setup.bat`, then configure `frontend/.env.local` / `backend/.env.local` (see `docs/FIREBASE_SETUP.md`). Never commit secrets.
+3. Run `start.bat`, or:
 
 ```bat
-cd frontend
-npm run dev
-
-cd backend
-npm run dev
+cd frontend && npm run dev
+cd backend && npm run dev
 ```
 
-Optional Firebase CLI (for future deploys only):
+- Frontend: http://127.0.0.1:5173  
+- Backend: http://127.0.0.1:8000  
 
-```bat
-npm install -g firebase-tools
-firebase login
-firebase use tot-ai-44de9
-```
+Judge path: Overview → **Try TOT — private practice demo**.
 
-## Quality commands
+## Judge testing instructions
 
-Frontend and backend each support:
+1. Chrome with Gemini Nano / Prompt API available when testing on-device inference.
+2. Open Overview → Try TOT (fixture Skill Card; no account).
+3. Review acceptance criteria → upload a practice JPEG/PNG → observe on-device assessment metadata (or use Manual practice mode).
+4. Optional: Ask TOT suggestion chips (public text only).
+5. Master Studio: create draft → examples → on-device analysis → if cloud synthesis fails, use **Finalize Skill Card manually (MANUALLY_AUTHORED)**.
+6. Stop the backend; local drafts and Apprentice should still work.
 
-- `npm run dev`
-- `npm run build`
-- `npm run lint`
-- `npm run typecheck`
-- `npm run test`
-- `npm run format:check`
+## Evaluation methodology
 
-Frontend additionally: `npm run test:e2e`
+- Automated: `frontend` / `backend` Vitest + Firestore rules emulator (`firebase emulators:exec --only firestore "npm --prefix firebase test"`).
+- Runtime: recorded in `docs/PROJECT_STATUS.md` with evidence labels (`RUNTIME_VERIFIED`, `AUTOMATED_TEST_VERIFIED`, `IMPLEMENTED_UNVERIFIED`, `BLOCKED`).
 
-## Documentation
+## Known limitations
 
-- [Product spec](docs/PRODUCT_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Firebase setup](docs/FIREBASE_SETUP.md)
-- [Privacy model](docs/PRIVACY_MODEL.md)
-- [Hackathon requirements](docs/HACKATHON_REQUIREMENTS.md)
-- [Project status](docs/PROJECT_STATUS.md)
-- [Research inspiration](docs/RESEARCH_INSPIRATION.md)
+- Cloud synthesis may return App Check **403** until a localhost debug token is registered (human).
+- Firestore rules are verified in the **emulator**; production deploy requires authorization.
+- Assessment quality on real origami photos is not certified; synthetic/fixture results only.
+- Community Library needs deployed rules + published documents for live discovery.
 
-## Security note
+## Submission docs
 
-Never commit `.env.local`, service account JSON, App Check debug tokens, or private photographs.
+- `docs/SUBMISSION_CHECKLIST.md`
+- `docs/submission/DEVPOST.md`
+- `docs/submission/VIDEO_SCRIPT.md`
+- `docs/PROJECT_STATUS.md`
+
+## License
+
+Apache License 2.0 — see `LICENSE`.
