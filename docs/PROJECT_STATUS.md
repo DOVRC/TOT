@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (COMPETITIVE_004 — backend validate/public reads + nested Firestore rules local)
+Last updated: 2026-11-30 (COMPETITIVE_007 — local preview + Community Passport + rules review; Hosting still `1267e0b`)
 
 ## Live application
 
@@ -86,12 +86,13 @@ Last updated: 2026-11-30 (COMPETITIVE_004 — backend validate/public reads + ne
 
 - lint: pass (warnings only)
 - typecheck: pass
-- test: **62 passed**
+- test: **76 passed**
 - build: pass (PWA service worker generated)
+- local production preview: `http://127.0.0.1:4173/` (feature branch candidate)
 
 #### Backend
 
-- test: **16 passed** (validate API + public reads + security)
+- test: **16 passed** (validate API + public reads + security; Admin catalog may return explicit **503**)
 - typecheck: pass
 - Implemented: `GET /api/v1/skills`, `GET /api/v1/skills/:id`, `GET /api/v1/skills/:id/versions`, `POST /api/v1/skills/validate`
 - Retired writes still **501** after Auth/App Check (`POST/PATCH/publish`)
@@ -100,13 +101,22 @@ Last updated: 2026-11-30 (COMPETITIVE_004 — backend validate/public reads + ne
 #### Firestore rules
 
 - emulator (local branch): **16 passed** including nested card allowlist adversarial cases
-- **NOT deployed to production yet** — awaiting supervisor release review after COMPETITIVE_004
+- Review packet: `docs/FIRESTORE_RULES_REVIEW.md`
+- **NOT deployed to production yet** — awaiting supervisor approval
 - production rules/indexes: previously deployed baseline still live on `tot-ai-44de9`
+
+## Competitive sprint candidate (`feature/final-competitive-release`)
+
+- Shared validation + SHA-256 integrity + Skill Quality Gate
+- Evidence Passport (Skill Card viewer + Community Library public surface)
+- Adaptive learning + guided evidence capture (IndexedDB)
+- Hybrid Hosting diagnostics A/B/C re-verified 2026-11-30 (IN_CLOUD / ON_DEVICE)
+- Submission pack under `docs/submission/` + `docs/HUMAN_HANDOFF.md`
 
 ## Remaining manual actions
 
-1. Revoke any previously exposed App Check **debug** token in Console (localhost only).
-2. Confirm GitHub Actions green after post-deploy docs commit.
-3. Optional: republish a disposable Community Skill Card while signed in for non-empty Library demo.
-4. Optional: verify Ask TOT `IN_CLOUD` fallback on a browser **without** Gemini Nano (public text only).
-5. Devpost submit / demo video — **not** authorized in this pass.
+1. ~~Revoke previously exposed App Check debug token~~ — developer-confirmed revoked.
+2. Supervisor release review → merge/push/deploy Hosting (+ rules only if approved).
+3. Optional: disposable Community Skill Card for non-empty Library demo.
+4. Optional: Ask TOT `IN_CLOUD` fallback on Nano-less browser (public text only).
+5. Human: demo video + Devpost submit.

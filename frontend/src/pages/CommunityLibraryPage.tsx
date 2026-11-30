@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { skillSchema, type Skill } from '../domain/schemas';
+import { EvidencePassportPanel } from '../features/skills/EvidencePassportPanel';
 import {
   getPublishedSkillVersion,
   listPublishedSkillsFromFirestore,
@@ -282,6 +283,7 @@ export function CommunityLibraryPage() {
                   Practice
                 </Link>
               </div>
+              <EvidencePassportPanel skill={detail} publicSurface compact />
               <DownloadStatusHint skillId={detail.id} />
             </div>
           ) : null}
