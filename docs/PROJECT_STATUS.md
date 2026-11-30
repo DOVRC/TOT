@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (Firebase production integration — rules/indexes deployed)
+Last updated: 2026-11-30 (FINAL sprint release candidate — see `docs/FINAL_SPRINT_REPORT.md` / `docs/HUMAN_HANDOFF.md`)
 
 ## Firebase project
 
@@ -22,8 +22,8 @@ Last updated: 2026-11-30 (Firebase production integration — rules/indexes depl
 | --- | --- |
 | Phase 0 — Foundation | Complete |
 | Phase 1 — Hybrid AI feasibility | Complete for hackathon feasibility scope |
-| Phase 2 — Master Studio | Code complete; Chrome cloud synthesis DEVELOPER-OBSERVED unblocked after App Check |
-| Phase 3 — Apprentice Mode | Private criterion assessment + corrective learning; Chrome ON_DEVICE runtime AGENT-VERIFIED (accuracy caveats) |
+| Phase 2 — Master Studio | Code complete; FINAL sprint AGENT-VERIFIED cloud synthesis + local save/Library/Apprentice |
+| Phase 3 — Apprentice Mode | Private criterion assessment + corrective learning; correct-diagonal ON_DEVICE AGENT-VERIFIED; incorrect/ambiguous LIMITED |
 | Phase 4+ | Not started |
 
 ## Evidence categories
@@ -52,15 +52,18 @@ Last updated: 2026-11-30 (Firebase production integration — rules/indexes depl
 
 | Check | Classification | Result |
 | --- | --- | --- |
-| Community Library Firestore query | AGENT-VERIFIED | Empty library message (no published docs); query completed without index/rules errors |
+| Community Library Firestore query | AGENT-VERIFIED | Live query OK; FINAL sprint published/downloaded/unpublished QA skills |
 | Google Auth UI present | AGENT-VERIFIED | Settings → Sign in with Google |
-| Google Auth interactive login | BLOCKED in Cursor IDE browser | `auth/popup-blocked`; redirect fallback added. **Requires developer Chrome** |
-| Authenticated publish → version → Community download | PENDING | Blocked on interactive Auth |
+| Google Auth interactive login | AGENT-VERIFIED in developer Chrome/Brave | Cursor IDE browser still popup-blocked (non-authoritative) |
+| Authenticated publish → version → Community download | AGENT-VERIFIED | Soft-unpublish / archive cleanup recorded |
 | Private photos / practice never sync | CODE/UNIT-VERIFIED | Sanitize allowlist + `publish-privacy` regression; IndexedDB `neverSync` |
 | Diagnostics Test A (Cursor IDE browser) | AGENT-VERIFIED **FAILED** | App Check 403 on `firebasevertexai.googleapis.com` |
-| Diagnostics Test A (developer Chrome) | DEVELOPER-OBSERVED | **PASSED**, `IN_CLOUD`, **1810 ms** (manual config report) |
-| Gemini Nano availability | DEVELOPER-OBSERVED | available (Chrome); Cursor browser reports `downloadable` only |
-| Master Studio cloud synthesis | PENDING agent re-run | Code path `ONLY_IN_CLOUD` + consent intact; Cursor browser App Check still 403 |
+| Diagnostics Test A (developer Chrome) | AGENT-VERIFIED | **PASSED**, `IN_CLOUD`, **2129 ms** (FINAL sprint; earlier DEVELOPER-OBSERVED 1810 ms) |
+| Diagnostics B / C | AGENT-VERIFIED | `ON_DEVICE` 13592 ms / 18061 ms |
+| Gemini Nano availability | AGENT-VERIFIED | available (developer Chrome); Brave cloud-only; Cursor browser non-authoritative |
+| Master Studio cloud synthesis | AGENT-VERIFIED | Consented synthetic payload → Skill Card; manual path still distinguishable |
+| Ask TOT | AGENT-VERIFIED | `PREFER_ON_DEVICE` → `ON_DEVICE` 22884 ms; JSON coercion improved FINAL_SPRINT_005 |
+| Correct-fold Apprentice assess | AGENT-VERIFIED | `pass` / 3×SATISFIED / CLEAR / `ON_DEVICE` 40149 ms |
 
 ### Developer Chrome instructions (Auth + publish)
 
@@ -79,8 +82,8 @@ Last updated: 2026-11-30 (Firebase production integration — rules/indexes depl
 
 - lint: pass
 - typecheck: pass
-- test: **59 passed** / 20 files (includes `publish-privacy`, `auth-session`)
-- build: pass
+- test: **62 passed** / 20 files (FINAL_SPRINT_005)
+- build: pass (PWA service worker generated)
 
 #### Backend
 
@@ -90,8 +93,8 @@ Last updated: 2026-11-30 (Firebase production integration — rules/indexes depl
 
 #### Firestore rules
 
-- emulator: **11 passed**
-- production rules: **deployed** to `tot-ai-44de9`
+- emulator: **12 passed**
+- production rules: **deployed** earlier to `tot-ai-44de9` (verify Console if further edits land)
 
 ## Phase 1 developer-observed AI results
 
@@ -110,10 +113,10 @@ Manual config re-check (production integration): Test A **PASSED** `IN_CLOUD` **
 
 | Capability | Classification |
 | --- | --- |
-| Cloud Skill Card synthesis (`ONLY_IN_CLOUD`) | DEVELOPER-OBSERVED path unblocked for Diagnostics A; Master Studio synthesis still PENDING end-to-end agent confirmation |
-| Remote skill publication / Firestore rules | **DEPLOYED** + emulator **11/11**; end-to-end publish PENDING Auth |
-| Community Library UI | AGENT-VERIFIED empty discovery against live Firestore |
-| Authentication Google provider | DEVELOPER-OBSERVED enabled; agent interactive login BLOCKED (`popup-blocked`) |
+| Cloud Skill Card synthesis (`ONLY_IN_CLOUD`) | AGENT-VERIFIED (FINAL sprint consented synthetic payload) |
+| Remote skill publication / Firestore rules | **DEPLOYED** + emulator **12/12**; publish/download/unpublish AGENT-VERIFIED |
+| Community Library UI | AGENT-VERIFIED discovery + download |
+| Authentication Google provider | AGENT-VERIFIED in developer browser; Cursor IDE popup-blocked remains non-authoritative |
 | Production Hosting deploy | BLOCKED until explicit authorization |
 
 ## Inference privacy inventory
@@ -137,11 +140,13 @@ Private expert/practice photographs: IndexedDB only (`neverSync: true`). Sanitiz
 
 ## Remaining blockers
 
-1. Interactive Google Auth + authenticated publish / Community download in developer Chrome (agent cannot complete popup Auth).
-2. Cursor IDE browser Diagnostics Test A still App Check 403 — use developer Chrome for cloud inference confirmation.
-3. Master Studio cloud synthesis end-to-end AGENT re-verification after Auth.
-4. Hosting deploy / billing / GitHub push / hackathon submit — not authorized.
+1. Rotate previously exposed App Check debug token (human Console).
+2. Hosting deploy + production App Check / cloud smoke — not authorized this sprint.
+3. Public GitHub push, Devpost, demo video — human.
+4. Incorrect/ambiguous Nano cases not reconfirmed after `kErrorUnknown` transients.
+5. Ask TOT automatic cloud fallback not observed on Nano-capable Chrome.
+6. Stronger accuracy claims need original authorized photographs (synthetics labeled only).
 
 ## Next phase
 
-Complete developer Chrome Auth → publish → Community download checklist; optionally re-run Master Studio cloud synthesis; keep Spark plan.
+Follow `docs/HUMAN_HANDOFF.md`: token rotation → optional Hosting → production smoke → video → Devpost. Keep Spark plan.

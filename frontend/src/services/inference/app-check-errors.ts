@@ -36,11 +36,30 @@ export function detectAppCheckFailure(message: string): AppCheckFailureInfo | nu
   };
 }
 
+export function isTransientOnDeviceFailure(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('kerrorunknown') ||
+    lower.includes('errorunknown') ||
+    lower.includes('session closed') ||
+    lower.includes('model crashed') ||
+    lower.includes('device model') ||
+    (lower.includes('on-device') && lower.includes('failed'))
+  );
+}
+
 export function formatInferenceUserError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   const appCheck = detectAppCheckFailure(raw);
   if (appCheck) {
     return `${appCheck.sanitizedMessage} ${appCheck.actionableGuidance}`;
+  }
+  if (isTransientOnDeviceFailure(raw)) {
+    return (
+      'On-device model returned a transient failure (for example Gemini Nano kErrorUnknown). ' +
+      'Your practice photograph and criteria stay on this device. Wait a few seconds and retry the same photo; ' +
+      'if it keeps failing, use Manual practice. Private images never fall back to cloud.'
+    );
   }
   return raw;
 }

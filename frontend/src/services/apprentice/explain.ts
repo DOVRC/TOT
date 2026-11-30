@@ -78,17 +78,34 @@ export async function explainPublicSkillCard(params: {
     prompt,
   });
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(meta.data);
-  } catch {
-    parsed = {
-      explanation: meta.data,
-      usedFields: ['raw_text_fallback'],
-      caveats: ['Model did not return JSON; showing raw text.'],
-    };
+  const explanation = skillExplanationSchema.parse(coerceSkillExplanation(meta.data));
+  return { explanation, meta };
+}
+
+/** Prefer structured JSON when the model wraps it in fences or prose. */
+export function coerceSkillExplanation(raw: string): SkillExplanation {
+  const trimmed = raw.trim();
+  const candidates = [trimmed];
+  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence?.[1]) candidates.unshift(fence[1].trim());
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    candidates.unshift(trimmed.slice(start, end + 1));
   }
 
-  const explanation = skillExplanationSchema.parse(parsed);
-  return { explanation, meta };
+  for (const candidate of candidates) {
+    try {
+      const parsed = skillExplanationSchema.safeParse(JSON.parse(candidate));
+      if (parsed.success) return parsed.data;
+    } catch {
+      // try next candidate
+    }
+  }
+
+  return {
+    explanation: trimmed,
+    usedFields: ['raw_text_fallback'],
+    caveats: ['Model did not return JSON; showing raw text.'],
+  };
 }

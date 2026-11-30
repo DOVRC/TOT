@@ -12,14 +12,16 @@
 3. Read acceptance criteria for *Precision diagonal fold* (fixture).
 4. Optionally use **Ask TOT** suggestion chips (public Skill Card text).
 5. Upload a practice JPEG/PNG **or** enable Manual practice mode if Gemini Nano is unavailable.
-6. Confirm the UI shows requested mode / actual source when inference runs. Private photos stay on-device.
+6. Confirm InferenceMeta shows requested mode / actual source. Private photos stay on-device.
+7. If on-device fails transiently, use **Retry** or Manual practice — never expect cloud for private photos.
 
 ## Expert path (optional)
 
 1. Master Studio → create skill → add correct/incorrect examples.
 2. Run on-device contrastive analysis.
-3. Accept observations → consent → try cloud synthesis **or** **Finalize Skill Card manually (MANUALLY_AUTHORED)** if App Check blocks cloud.
+3. Accept observations → review exact payload → consent → cloud synthesis **or** **Finalize Skill Card manually (MANUALLY_AUTHORED)**.
 4. Approve → open in Apprentice Mode / Library.
+5. Signed-in: publish metadata to Community (no photographs), download elsewhere, unpublish QA skills.
 
 ## Privacy expectations
 
@@ -28,12 +30,13 @@
 | Practice / expert photographs | `ONLY_ON_DEVICE`, IndexedDB `neverSync` |
 | Cloud synthesis | Consent required; no photographs in payload |
 | Ask TOT | Public Skill Card fields only |
+| Synthetic QA fixtures | Labeled engineering test images |
 
 ## What not to expect
 
-- Certified accuracy on real photos (fixture/synthetic evidence only).
-- Live Community Library data until Firestore rules are deployed.
-- Successful cloud synthesis until App Check debug token is registered for localhost.
+- Certified accuracy on real photographs (fixture/synthetic evidence only unless demoed live).
+- Mandatory registration for local practice.
+- Cloud fallback for private visual assessment.
 
 ## Commands
 
@@ -42,8 +45,4 @@ setup.bat
 start.bat
 ```
 
-```bat
-cd frontend && npm test -- --run
-cd backend && npm test -- --run
-firebase emulators:exec --only firestore "npm --prefix firebase test"
-```
+Chrome with Gemini Nano preferred for on-device demos. Brave is fine for cloud-only Diagnostics.

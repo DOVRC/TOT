@@ -2,45 +2,61 @@
 
 Evidence is labeled. **No fabricated runtime results.**
 
-## On-device Apprentice assessment (AGENT-VERIFIED)
+## Diagnostics (FINAL sprint AGENT-VERIFIED)
 
-Source: overnight Chrome / Gemini Nano probes recorded in `docs/PROJECT_STATUS.md`.
+| Test | Mode | Actual source | Latency |
+| --- | --- | --- | --- |
+| A | ONLY_IN_CLOUD | IN_CLOUD | 2129 ms |
+| B | ONLY_ON_DEVICE | ON_DEVICE | 13592 ms |
+| C | PREFER_ON_DEVICE | ON_DEVICE | 18061 ms |
 
-| Suite | Outcome |
-| --- | --- |
-| Initial ON_DEVICE practice (synthetic) | Correct fold `pass`; incorrect `abstain`; ambiguous noise false-pass later mitigated |
-| Evidence-first held-out (7 cases) | **0** false accepts; correct-fold over-abstention then calibrated |
-| Calibration (post overall-status fix) | misaligned → `needs_work`; blank → `abstain`; correct-fold still over-strict (`needs_work`) |
+## On-device Apprentice assessment
+
+| Suite | Outcome | Classification |
+| --- | --- | --- |
+| Correct synthetic diagonal | `pass`, 3×SATISFIED CLEAR, ON_DEVICE 40149 ms | AGENT-VERIFIED |
+| Misaligned corners | Transient Nano `kErrorUnknown` (2 attempts) | LIMITED |
+| Incorrect / ambiguous / blurred / unrelated | Not reconfirmed this sprint after Nano transients | PENDING |
+| Earlier overnight held-out suite | Evidence-first reduced false accepts; over-abstention then calibrated | HISTORICAL |
 
 Inference: `apprentice.private_criterion_assessment` · `PRIVATE_LOCAL_ONLY` · `ONLY_ON_DEVICE`.
+
+## Ask TOT
+
+| Check | Result |
+| --- | --- |
+| Requested mode | PREFER_ON_DEVICE |
+| Actual source | ON_DEVICE 22884 ms |
+| Payload | Public Skill Card text only |
+| Cloud fallback | Not observed (Nano available) |
+| JSON rendering | Coercion for fences/prose added FINAL_SPRINT_005 |
 
 ## Master Studio hybrid
 
 | Stage | Evidence |
 | --- | --- |
-| On-device contrastive analysis | AGENT-VERIFIED (`ON_DEVICE`) after structured-output coercion |
-| Cloud Skill Card synthesis | **BLOCKED** App Check HTTP 403 — not claimed successful |
-| Manual finalization | CODE/UNIT-VERIFIED `MANUALLY_AUTHORED` path (I012) |
+| On-device contrastive analysis | AGENT-VERIFIED ON_DEVICE |
+| Cloud Skill Card synthesis | AGENT-VERIFIED after exact-payload consent (synthetic QA) |
+| Manual finalization | CODE/UNIT-VERIFIED `MANUALLY_AUTHORED` remains distinguishable |
 
 ## Offline / independence
 
 | Check | Result |
 | --- | --- |
-| Production preview `:4173` offline reload | AGENT-VERIFIED |
-| Vite `:5173` offline full reload | FAILED (expected without SW) |
-| Backend stopped for local paths | Designed independent; skill HTTP remains 501 |
+| Production build SW | Generated in `frontend/dist` (FINAL_SPRINT_005 build) |
+| Backend independence | Local Skill Cards / practice do not require backend (skill HTTP 501) |
 
-## Automated regression (I012)
+## Automated regression (FINAL_SPRINT_005)
 
 | Suite | Result |
 | --- | --- |
-| Frontend Vitest | 56/56 |
+| Frontend Vitest | 62/62 |
 | Backend Vitest | 10/10 |
-| Firestore rules emulator | 11/11 |
+| Firestore rules emulator | 12/12 |
 
-## Not evaluated / blocked
+## Limitations (do not overclaim)
 
-- Real origami photograph accuracy certification  
-- Production Firestore rules post-deploy  
-- Ask TOT cloud fallback success  
-- Live Community Library population  
+- Synthetic fixtures are engineering labels, not real-world accuracy proof.
+- Transient Gemini Nano failures can block consecutive vision assessments.
+- Production Hosting App Check not verified in this sprint.
+- Previously exposed debug token still needs human rotation.

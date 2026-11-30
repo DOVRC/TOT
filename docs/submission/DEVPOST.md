@@ -1,6 +1,6 @@
 # Devpost submission draft — TOT
 
-**Provisional.** Claims marked ⚠ require human confirmation (App Check unblock, rules deploy, video, public repo push) before final submit.
+**Provisional.** Claims marked ⚠ require human confirmation (Hosting deploy, debug-token rotation, video, public repo push) before final submit. See `docs/HUMAN_HANDOFF.md`.
 
 ## Inspiration
 
@@ -19,16 +19,17 @@ TOT (Transfer of Techniques) helps experts turn correct vs incorrect examples in
 
 ## Challenges we ran into
 
-- App Check 403 on cloud Vertex/AI Logic calls from localhost.
-- Gemini Nano structured-output shape variance (coercion + stricter schemas).
-- Evidence-first assessment reduced false accepts but over-abstained until overall-status calibration.
+- App Check 403 on cloud Vertex/AI Logic calls from ephemeral / Cursor browsers (developer Chrome works).
+- Gemini Nano structured-output shape variance and transient `kErrorUnknown` on consecutive vision calls.
+- Evidence-first assessment reduced false accepts but needed calibration for correct-example acceptance.
 - Batched first publish required `getAfter`/`existsAfter` in security rules.
 
 ## Accomplishments that we're proud of
 
 - End-to-end private Apprentice assessment without cloud fallback.
+- Consented Master Studio cloud Skill Card synthesis + Firestore Community publish/download.
 - Clear privacy classification table enforced in product code.
-- 77 automated tests across frontend, backend, and Firestore rules emulator.
+- 84 automated tests across frontend (62), backend (10), and Firestore rules emulator (12).
 - Judge-ready **Try TOT** path and honest limitation labeling.
 
 ## What we learned
@@ -37,7 +38,7 @@ Hybrid inference is most valuable when privacy policy is a product feature, not 
 
 ## What's next for TOT
 
-- Unblock App Check and complete cloud synthesis runtime verification ⚠
+- Rotate App Check debug token; deploy Hosting; record demo video ⚠
 - Authorized Firestore rules deploy + Community Library smoke test ⚠
 - Improve on-device assessment accuracy on real photographs without raising false accepts
 - Optional multi-platform (Android/iOS) after Web/Chrome submission

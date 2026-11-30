@@ -1,6 +1,6 @@
 # Deployment runbook — TOT
 
-Canonical operational notes. **No unauthorized deploy.** See also `docs/submission/DEPLOYMENT.md`.
+Canonical operational notes. **No unauthorized deploy.** See also `docs/submission/DEPLOYMENT.md` and the 12-step `docs/HUMAN_HANDOFF.md`.
 
 ## Prerequisites
 
@@ -55,4 +55,6 @@ Rules: keep prior `firebase/firestore.rules` revision in git and redeploy.
 
 ## App Check
 
-Register localhost debug token in Console if cloud AI tests fail with 403. Never commit the token.
+Register localhost debug token in Console if cloud AI tests fail with 403. Never commit the token.  
+Production builds must not enable `FIREBASE_APPCHECK_DEBUG_TOKEN` (gated by `import.meta.env.DEV` + localhost).  
+Rotate any previously exposed debug token before public demos.

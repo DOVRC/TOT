@@ -1,76 +1,45 @@
 {
   "sprint": "FINAL_SPRINT",
-  "startLocal": "2026-11-30 10:05:44",
-  "deadlineLocal": "2026-11-30 12:05:44",
-  "branch": "development/overnight",
-  "startingCommit": "6678544",
-  "lastAcceptedCommit": "pending_003",
-  "currentIteration": 3,
-  "currentTask": "FINAL_SPRINT_003 complete — reporting to ChatGPT",
-  "lastHeartbeat": "2026-11-30 11:23:00",
-  "remainingMinutesApprox": 42,
+  "startedAtLocal": "2026-11-30T10:05:44",
+  "deadlineLocal": "2026-11-30T12:05:44",
+  "currentIteration": 5,
+  "currentTask": "FINAL_SPRINT_005 release candidate — committing and FINAL_SPRINT_COMPLETE",
+  "lastAcceptedCommit": "e07d72b",
+  "lastHeartbeatLocal": "2026-11-30T11:52:00",
   "completedRequirements": [
-    "Firestore rules deployed",
-    "Firestore indexes deployed",
-    "Chrome Diagnostics A PASSED IN_CLOUD 2129ms",
-    "Chrome Diagnostics B PASSED ON_DEVICE 13592ms",
-    "Chrome Diagnostics C PASSED ON_DEVICE 18061ms",
-    "Chrome Auth signed in (Daniel)",
-    "Master Studio E2E Precision diagonal fold COMPLETE",
-    "FINAL_SPRINT_003 publish consent photographsIncluded/practiceDataIncluded false",
-    "Published skill_ef0bc6d6…/v1 to Firestore",
-    "Community list + OFFLINE READY + version detail verified",
-    "Firestore privacy drill-down: no private photo blobs; notes say local-only",
-    "Soft-unpublish archived; Community empty of QA skill",
-    "FE 59, BE 10, Firestore rules 12 (emulator) passing"
+    "FINAL_SPRINT_001",
+    "FINAL_SPRINT_002",
+    "FINAL_SPRINT_003",
+    "FINAL_SPRINT_004",
+    "FINAL_SPRINT_005 Nano UX + AskTOT JSON + privacy/prod audit + docs"
   ],
   "remainingBlockers": [
+    "debug token rotation human",
     "Hosting deploy unauthorized",
-    "Synthesis Actual source/latency not captured in UI this run",
-    "App Check debug token rotation still manual"
+    "public repo / Devpost / video human",
+    "incorrect/ambiguous Nano LIMITED",
+    "Ask TOT cloud fallback PENDING"
   ],
-  "diagnosticsChrome": {
-    "A": { "result": "PASSED", "source": "IN_CLOUD", "latencyMs": 2129 },
-    "B": { "result": "PASSED", "source": "ON_DEVICE", "latencyMs": 13592 },
-    "C": { "result": "PASSED", "source": "ON_DEVICE", "latencyMs": 18061 },
-    "localModel": "available"
-  },
-  "finalSprint003": {
-    "skillId": "skill_ef0bc6d6-f8c3-4095-9567-3d01c0e111d7",
-    "title": "TOT QA TEST Precision diagonal fold",
-    "publishConsent": {
-      "photographsIncluded": false,
-      "practiceDataIncluded": false
-    },
-    "firestoreMeta": {
-      "publicationStatus_before": "published",
-      "publicationConsentId": "present",
-      "authorId": "7FFdO4ByLyeK9Nw9xPmmEl7RXoh1",
-      "privatePhotoFields": "none observed"
-    },
-    "firestoreVersionV1": {
-      "correctExamplesNotes": "Private photograph retained only in local draft",
-      "forbiddenKeys": "none observed in console drill-down"
-    },
-    "communityBeforeUnpublish": "listed + offline ready + version inspect",
-    "unpublish": "soft-archive via Library Unpublish; message confirmed versions retained",
-    "communityAfterUnpublish": "No published skill cards matched",
-    "cleanup": "QA skill unpublished from Community discovery"
-  },
-  "auth": {
-    "browser": "Chrome/Brave developer session",
-    "status": "signed_in",
-    "displayName": "Daniel",
-    "email": "venusykepler@gmail.com"
-  },
-  "tests": {
-    "frontend": 59,
+  "testCounts": {
+    "frontend": 62,
     "backend": 10,
     "firestoreRules": 12
   },
-  "iterations": [
-    { "id": "FINAL_SPRINT_001", "status": "complete", "commit": "b4e231d" },
-    { "id": "FINAL_SPRINT_002", "status": "complete", "commit": "b4e231d" },
-    { "id": "FINAL_SPRINT_003", "status": "complete", "commit": "pending" }
-  ]
+  "runtimeEvidence": {
+    "diagnosticsA": { "actualSource": "IN_CLOUD", "latencyMs": 2129 },
+    "diagnosticsB": { "actualSource": "ON_DEVICE", "latencyMs": 13592 },
+    "diagnosticsC": { "actualSource": "ON_DEVICE", "latencyMs": 18061 },
+    "correctDiagonal": {
+      "overallStatus": "pass",
+      "actualSource": "ON_DEVICE",
+      "latencyMs": 40149
+    },
+    "askTot": {
+      "requestedMode": "PREFER_ON_DEVICE",
+      "actualSource": "ON_DEVICE",
+      "latencyMs": 22884
+    },
+    "misalignedCorners": { "attempts": 2, "result": "kErrorUnknown" }
+  },
+  "status": "finalizing"
 }

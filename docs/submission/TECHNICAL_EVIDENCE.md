@@ -1,8 +1,8 @@
 # Technical evidence pack — TOT
 
 Branch: `development/overnight`  
-Last submission-prep commit (at authoring): see `git log -1`  
-Automated totals at I012: **77** (FE 56 + BE 10 + rules 11)
+See `git log -1` and `docs/FINAL_SPRINT_REPORT.md`.  
+Automated totals (FINAL_SPRINT_005): **84** (FE 62 + BE 10 + rules 12)
 
 ## Architecture evidence
 
@@ -17,9 +17,10 @@ Automated totals at I012: **77** (FE 56 + BE 10 + rules 11)
 | --- | --- | --- |
 | Private image cloud forbid | policy + visual engine | unit tests |
 | Firestore field allowlists | `sanitize-skill.ts` + `firestore.rules` hasOnly | unit + emulator |
-| Atomic publish | `writeBatch` + `getAfter` | emulator 11/11 |
+| Atomic publish | `writeBatch` + `getAfter` | emulator 12/12 |
 | Backend auth gates | `requireProtected` | integration tests |
 | Unfinished APIs | skills controllers | explicit 501 |
+| App Check debug provider | `firebase/app.ts` | DEV + localhost only |
 
 ## Product evidence
 
@@ -29,11 +30,23 @@ Automated totals at I012: **77** (FE 56 + BE 10 + rules 11)
 | Master Studio | `/master-studio` |
 | Community | `/community` |
 | Manual Skill Card | synthesize stage → MANUALLY_AUTHORED |
+| Synthetic QA fixtures | `/fixtures/qa-synthetic/` (labeled) |
 
-## Runtime caveats (honest)
+## Runtime evidence (FINAL sprint)
 
-- Cloud synthesis App Check 403 — BLOCKED  
-- Production rules not deployed from overnight session  
-- Ask TOT cloud path not runtime-verified  
+| Item | Result |
+| --- | --- |
+| Diagnostics A/B/C | IN_CLOUD / ON_DEVICE / ON_DEVICE |
+| Master Studio cloud synthesis | AGENT-VERIFIED (consented synthetic) |
+| Firestore publish / Community / unpublish | AGENT-VERIFIED |
+| Correct-fold Apprentice | ON_DEVICE pass 40149 ms |
+| Ask TOT | ON_DEVICE 22884 ms |
 
-Full narrative: `docs/PROJECT_STATUS.md`, `docs/EVALUATION_REPORT.md`.
+## Remaining caveats (honest)
+
+- Incorrect/ambiguous Nano cases LIMITED after `kErrorUnknown`
+- Ask TOT cloud fallback not observed on Nano Chrome
+- Hosting production App Check not verified this sprint
+- Debug token rotation still human-required
+
+Full narrative: `docs/PROJECT_STATUS.md`, `docs/EVALUATION_REPORT.md`, `docs/FINAL_SPRINT_REPORT.md`.

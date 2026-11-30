@@ -163,7 +163,30 @@ export function ApprenticePage() {
       if (prior) setComparison(compareAttempts(prior, result.feedback));
       await refreshHistory(skill, activeStep.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Private assessment failed');
+      setError(formatInferenceUserError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRetryLastAssessment() {
+    if (!lastPhotoKey || !skill || !activeStep || busy) return;
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    setComparison(null);
+    try {
+      const result = await runPrivateCriterionAssessment({
+        skill,
+        step: activeStep,
+        localPhotoKey: lastPhotoKey,
+      });
+      setFeedback(result.feedback);
+      const prior = history[0]?.feedback;
+      if (prior) setComparison(compareAttempts(prior, result.feedback));
+      await refreshHistory(skill, activeStep.id);
+    } catch (err) {
+      setError(formatInferenceUserError(err));
     } finally {
       setBusy(false);
     }
@@ -472,9 +495,19 @@ export function ApprenticePage() {
             </div>
           ) : null}
           {error ? (
-            <p className="rounded-xl bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3 py-2 text-sm">
-              {error}
-            </p>
+            <div className="space-y-2 rounded-xl bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3 py-2 text-sm">
+              <p>{error}</p>
+              {lastPhotoKey && previewUrl && !manualMode ? (
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  disabled={busy}
+                  onClick={() => void onRetryLastAssessment()}
+                >
+                  Retry assessment with the same private photograph
+                </button>
+              ) : null}
+            </div>
           ) : null}
           {feedback ? (
             <div className="space-y-3">

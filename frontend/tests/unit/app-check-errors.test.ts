@@ -27,4 +27,11 @@ describe('App Check error containment', () => {
       'TIMEOUT after 120000 ms',
     );
   });
+
+  it('guides retry for transient Gemini Nano kErrorUnknown without cloud fallback', () => {
+    const msg = formatInferenceUserError(new Error('INFERENCE_FAILED: kErrorUnknown'));
+    expect(msg).toMatch(/transient failure/);
+    expect(msg).toMatch(/never fall back to cloud/i);
+    expect(msg).not.toMatch(/disable App Check/i);
+  });
 });
