@@ -1,4 +1,5 @@
 import type { Skill } from '../../domain/schemas';
+import { EvidencePassportPanel } from '../skills/EvidencePassportPanel';
 
 export function SkillCardViewer(props: {
   skill: Skill;
@@ -6,9 +7,13 @@ export function SkillCardViewer(props: {
   onStepChange?: (index: number) => void;
   editable?: boolean;
   onEditField?: (path: string, value: string) => void;
+  /** When true, passport emphasizes public-surface privacy wording. */
+  publicSurface?: boolean;
+  showEvidencePassport?: boolean;
 }) {
   const index = props.activeStepIndex ?? 0;
   const step = props.skill.steps[index];
+  const showPassport = props.showEvidencePassport !== false;
 
   return (
     <article className="space-y-4">
@@ -128,6 +133,14 @@ export function SkillCardViewer(props: {
             </div>
           </div>
         </section>
+      ) : null}
+
+      {showPassport ? (
+        <EvidencePassportPanel
+          skill={props.skill}
+          publicSurface={props.publicSurface}
+          compact
+        />
       ) : null}
     </article>
   );
