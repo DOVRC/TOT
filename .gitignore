@@ -67,6 +67,10 @@ playwright/.cache/
 **/user-photos/
 **/*.secret.*
 
+# Local visual-audit artifacts (screenshots; do not commit)
+artifacts/
+**/artifacts/
+
 # Misc
 *.swp
 *.swo

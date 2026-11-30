@@ -16,6 +16,23 @@ export function OverviewPage() {
           Apprentices practice privately with on-device visual feedback, even when the backend is
           offline.
         </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Link
+            to="/apprentice?skillId=fixture-precision-diagonal-fold-v1"
+            className="btn-primary inline-flex items-center gap-2 rounded-xl bg-[var(--obsidian)] px-5 py-3 text-sm text-[var(--ivory)]"
+          >
+            Try TOT — private practice demo
+          </Link>
+          <Link
+            to="/master-studio"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--surface)] px-5 py-3 text-sm"
+          >
+            Open Master Studio
+          </Link>
+        </div>
+        <p className="text-xs muted max-w-xl">
+          No account required for the local demo Skill Card. Practice photos stay on this device.
+        </p>
       </header>
 
       <section className="grid gap-4 md:grid-cols-2">

@@ -35,7 +35,7 @@ export function AppShell() {
               </p>
             </div>
           </div>
-          <p className="mt-5 text-sm leading-relaxed muted">
+          <p className="aside-blurb mt-5 text-sm leading-relaxed muted">
             Don&apos;t just preserve knowledge. Preserve the ability to do.
           </p>
         </div>
@@ -59,7 +59,7 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="mt-auto space-y-3">
+        <div className="aside-foot mt-auto space-y-3">
           <div className="rounded-xl bg-[var(--surface)] px-3 py-3 text-xs muted">
             <div className="inline-flex items-center gap-2 text-[var(--obsidian)]">
               <Compass size={14} aria-hidden />
