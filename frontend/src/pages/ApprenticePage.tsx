@@ -228,11 +228,26 @@ export function ApprenticePage() {
       <section className="panel space-y-4 rounded-2xl p-6">
         <h2 className="font-display text-3xl">Ask TOT</h2>
         <p className="text-sm muted">
-          Clarify expert-approved Skill Card text (why a step matters, simplify an instruction, or
-          explain a criterion). Uses public fields only — never practice photos or attempt history.
-          Operation <code>apprentice.public_skill_explanation</code> · mode{' '}
-          <code>PREFER_ON_DEVICE</code>. Cloud fallback is not claimed until runtime-verified.
+          Contextual clarifications on approved Skill Card text — not an open chatbot. Public fields
+          only; never practice photos or attempt history. Mode <code>PREFER_ON_DEVICE</code>; cloud
+          success is not claimed until runtime-verified.
         </p>
+        <div className="flex flex-wrap gap-2">
+          {[
+            'Why does this step matter?',
+            'Simplify the instructions for this step.',
+            'What does a satisfied acceptance criterion look like?',
+          ].map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              className="rounded-lg bg-[var(--surface)] px-3 py-1.5 text-xs"
+              onClick={() => setAskQuestion(suggestion)}
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
         <textarea
           className="w-full rounded-xl border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-white/70 px-3 py-2 text-sm"
           rows={3}
@@ -270,12 +285,18 @@ export function ApprenticePage() {
         >
           {askBusy ? (
             <span className="inline-flex items-center gap-2">
-              <LoaderCircle className="animate-spin" size={16} /> Asking…
+              <LoaderCircle className="animate-spin" size={16} /> Asking on-device (may take a while)…
             </span>
           ) : (
             'Ask about this Skill Card'
           )}
         </button>
+        {askBusy ? (
+          <p className="text-xs muted">
+            Waiting for a real model response. No fake progress bar — local inference often takes
+            10–40 seconds.
+          </p>
+        ) : null}
         {askError ? <p className="text-sm text-red-800">{askError}</p> : null}
         {askResult ? (
           <div className="space-y-2 rounded-xl bg-[var(--surface)] p-4 text-sm">
@@ -365,7 +386,7 @@ export function ApprenticePage() {
           ) : null}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--surface)] px-3 py-2 text-xs">
             {busy ? <LoaderCircle className="animate-spin" size={14} /> : <Upload size={14} />}
-            Upload practice photograph
+            {busy ? 'Assessing on-device…' : 'Upload practice photograph'}
             <input
               type="file"
               accept="image/jpeg,image/png"
@@ -375,6 +396,12 @@ export function ApprenticePage() {
               onChange={(e) => void onPracticePhoto(e.target.files?.[0] ?? null)}
             />
           </label>
+          {busy ? (
+            <p className="text-xs muted" aria-live="polite">
+              On-device visual assessment is running. Typical duration 10–40 seconds. Results appear
+              only when the model finishes — no simulated progress.
+            </p>
+          ) : null}
           {previewUrl ? (
             <div className="space-y-2">
               <img

@@ -7,6 +7,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  writeBatch,
   where,
   type Firestore,
 } from 'firebase/firestore';
@@ -103,7 +104,7 @@ export async function publishSkillToFirestore(params: {
     category: sanitized.category,
     difficulty: sanitized.difficulty,
     visibility: sanitized.visibility,
-    publicationStatus: 'published',
+    publicationStatus: 'published' as const,
     authorId: uid,
     contentVersion: sanitized.contentVersion,
     schemaVersion: sanitized.schemaVersion,
@@ -114,8 +115,7 @@ export async function publishSkillToFirestore(params: {
   };
   assertNoPrivatePayload(meta);
 
-  await setDoc(skillRef, meta, { merge: true });
-  await setDoc(versionRef, {
+  const versionPayload = {
     versionId,
     skillId: sanitized.id,
     contentVersion: sanitized.contentVersion,
@@ -123,8 +123,32 @@ export async function publishSkillToFirestore(params: {
     card: sanitized,
     createdAt: sanitized.updatedAt,
     serverCreatedAt: serverTimestamp(),
-    immutable: true,
-  });
+    immutable: true as const,
+    publicationConsentId: params.publicationConsentId,
+  };
+  assertNoPrivatePayload(versionPayload);
+
+  // Rules require the skill parent to exist before version create (get() sees
+  // pre-batch state). First publish: write meta, then version. Later publishes:
+  // batch meta update + new immutable version together.
+  if (!existing.exists()) {
+    await setDoc(skillRef, meta);
+    try {
+      await setDoc(versionRef, versionPayload);
+    } catch (err) {
+      await setDoc(
+        skillRef,
+        { ...meta, publicationStatus: 'draft', updatedAt: new Date().toISOString() },
+        { merge: true },
+      );
+      throw err;
+    }
+  } else {
+    const batch = writeBatch(db);
+    batch.set(skillRef, meta, { merge: true });
+    batch.set(versionRef, versionPayload);
+    await batch.commit();
+  }
 
   // Owner profile stub (no private practice data).
   await setDoc(

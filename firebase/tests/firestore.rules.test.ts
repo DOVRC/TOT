@@ -183,4 +183,67 @@ describe('firestore.rules (emulator)', () => {
       }),
     );
   });
+
+  it('rejects unexpected skill metadata fields (server allowlist)', async () => {
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(
+      setDoc(doc(userA, 'skills/bad'), {
+        id: 'bad',
+        title: 'Bad',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+        localAssetKey: 'secret',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(userA, 'skills/bad2'), {
+        id: 'bad2',
+        title: 'Bad2',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+        unexpectedClientField: true,
+      }),
+    );
+  });
+
+  it('unpublishing a skill removes public read of metadata and versions', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'skills/pub1'), {
+        id: 'pub1',
+        title: 'Public',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+      });
+      await setDoc(doc(db, 'skills/pub1/versions/v1'), {
+        versionId: 'v1',
+        skillId: 'pub1',
+        authorId: 'user-a',
+        immutable: true,
+        card: { id: 'pub1' },
+      });
+    });
+
+    const owner = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(
+      updateDoc(doc(owner, 'skills/pub1'), {
+        publicationStatus: 'draft',
+        id: 'pub1',
+        title: 'Public',
+        authorId: 'user-a',
+        visibility: 'public',
+        contentVersion: 1,
+      }),
+    );
+
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, 'skills/pub1')));
+    await assertFails(getDoc(doc(anon, 'skills/pub1/versions/v1')));
+  });
 });

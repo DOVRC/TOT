@@ -700,7 +700,7 @@ export function MasterStudioPage() {
               onClick={() => void runAnalysis()}
             >
               {busy ? <LoaderCircle className="animate-spin" size={16} /> : null}
-              Run on-device contrastive analysis
+              {busy ? 'Analyzing on-device…' : 'Run on-device contrastive analysis'}
             </button>
             <button
               type="button"
@@ -717,6 +717,12 @@ export function MasterStudioPage() {
               Skip to review
             </button>
           </div>
+          {busy ? (
+            <p className="text-xs muted" aria-live="polite">
+              Waiting for a real Gemini Nano response. Private photos stay on-device. Expect 10–40s;
+              cancel is available — progress is not fabricated.
+            </p>
+          ) : null}
         </section>
       ) : null}
 

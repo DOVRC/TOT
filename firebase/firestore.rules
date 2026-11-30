@@ -15,7 +15,42 @@ service cloud.firestore {
         'practice_photo',
         'neverSync',
         'blob',
-        'dataUrl'
+        'dataUrl',
+        'practiceAttempts',
+        'practiceFeedback'
+      ]);
+    }
+
+    function skillMetaKeysAllowed() {
+      return request.resource.data.keys().hasOnly([
+        'id',
+        'title',
+        'description',
+        'category',
+        'difficulty',
+        'visibility',
+        'publicationStatus',
+        'authorId',
+        'contentVersion',
+        'schemaVersion',
+        'publicationConsentId',
+        'updatedAt',
+        'createdAt',
+        'serverUpdatedAt'
+      ]);
+    }
+
+    function versionKeysAllowed() {
+      return request.resource.data.keys().hasOnly([
+        'versionId',
+        'skillId',
+        'contentVersion',
+        'authorId',
+        'card',
+        'createdAt',
+        'serverCreatedAt',
+        'immutable',
+        'publicationConsentId'
       ]);
     }
 
@@ -24,16 +59,26 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['practiceAttempts', 'practiceFeedback']);
     }
 
+    function skillDoc(skillId) {
+      return get(/databases/$(database)/documents/skills/$(skillId)).data;
+    }
+
+    function isPublicPublishedSkill() {
+      return resource.data.visibility == 'public'
+        && resource.data.publicationStatus == 'published';
+    }
+
     // Public read of published metadata. Owners may create/update their own skills.
     // Private photographs / practice blobs must never appear in documents.
     match /skills/{skillId} {
-      allow read: if resource.data.visibility == 'public'
-        && resource.data.publicationStatus == 'published'
+      allow read: if isPublicPublishedSkill()
         || (isSignedIn() && resource.data.authorId == request.auth.uid);
 
       allow create: if isSignedIn()
         && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.id == skillId
         && skillHasNoPrivateKeys()
+        && skillMetaKeysAllowed()
         && request.resource.data.keys().hasAll([
           'id', 'title', 'authorId', 'visibility', 'publicationStatus', 'contentVersion'
         ]);
@@ -41,22 +86,28 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && resource.data.authorId == request.auth.uid
         && request.resource.data.authorId == resource.data.authorId
-        && skillHasNoPrivateKeys();
+        && request.resource.data.id == skillId
+        && skillHasNoPrivateKeys()
+        && skillMetaKeysAllowed();
 
       allow delete: if false;
 
       match /versions/{versionId} {
-        allow read: if get(/databases/$(database)/documents/skills/$(skillId)).data.visibility == 'public'
-          && get(/databases/$(database)/documents/skills/$(skillId)).data.publicationStatus == 'published'
-          || (isSignedIn()
-            && get(/databases/$(database)/documents/skills/$(skillId)).data.authorId == request.auth.uid);
+        allow read: if skillDoc(skillId).visibility == 'public'
+          && skillDoc(skillId).publicationStatus == 'published'
+          || (isSignedIn() && skillDoc(skillId).authorId == request.auth.uid);
 
         // Immutable: create once; never update/overwrite.
+        // Parent skill must already exist and be owned (first publish: create meta, then version).
         allow create: if isSignedIn()
-          && get(/databases/$(database)/documents/skills/$(skillId)).data.authorId == request.auth.uid
+          && exists(/databases/$(database)/documents/skills/$(skillId))
+          && skillDoc(skillId).authorId == request.auth.uid
           && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.skillId == skillId
+          && request.resource.data.versionId == versionId
+          && request.resource.data.immutable == true
           && versionHasNoPrivateKeys()
-          && request.resource.data.immutable == true;
+          && versionKeysAllowed();
 
         allow update, delete: if false;
       }
@@ -65,6 +116,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId);
       allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['uid', 'updatedAt', 'serverUpdatedAt', 'displayName'])
         && !request.resource.data.keys().hasAny([
           'localAssetKey', 'practice_photo', 'neverSync', 'blob', 'dataUrl'
         ]);
