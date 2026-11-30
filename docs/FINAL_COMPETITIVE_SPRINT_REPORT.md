@@ -1,41 +1,52 @@
 # Final competitive sprint report — TOT
 
 **Sprint window:** 2026-11-30 13:48–15:30 America/Bogota (reserve from 15:10)  
-**Branch:** `feature/final-competitive-release`  
-**Latest candidate commit:** see git HEAD at handoff  
-**Production Hosting (until release deploy):** `1267e0b` @ https://tot-ai-44de9.web.app  
-**GitHub:** https://github.com/DOVRC/TOT
+**Final production commit:** `f556b5c` on `main`  
+**Live:** https://tot-ai-44de9.web.app  
+**GitHub:** https://github.com/DOVRC/TOT  
+**Previous Hosting rollback point:** `1267e0b`
 
-## Implemented on candidate branch
+## Release actions completed
 
-| Feature | Status |
+| Action | Result |
 | --- | --- |
-| Shared Skill validation + SHA-256 integrity | Done |
-| Skill Quality Gate (PASS/WARNING/FAIL/NOT_VERIFIED) | Done |
-| Evidence Passport (viewer + Community public surface) | Done |
-| Nested Firestore card allowlist rules | Emulator 16/16; **not deployed** |
-| Fastify GET skills / validate; writes 501 | Done (Admin catalog may 503) |
-| Adaptive learning + guided capture | Done (IndexedDB) |
-| Hybrid diagnostics A/B/C on production Chrome | PASSED IN_CLOUD / ON_DEVICE |
-| Submission pack | `docs/submission/*` + HUMAN_HANDOFF |
+| Merge `feature/final-competitive-release` → `main` | Fast-forward to `f556b5c` |
+| Push `origin/main` | Done |
+| `firebase deploy --only hosting --project tot-ai-44de9` | Success (18 files) |
+| Production SPA routes HTTP | 200 (`/`, `/apprentice`, `/community`, `/master-studio`, `/diagnostics`, `/library`) |
+| Production Overview smoke (agent browser) | Try TOT + Community nav + updated product scope visible |
+| Firestore rules deploy | **Not deployed** (emulator 16/16; await optional follow-up) |
 
-## Tests (candidate)
+## Shipped product capabilities
+
+- Shared Skill validation + SHA-256 integrity + Skill Quality Gate  
+- Evidence Passport (Skill Card viewer + Community public surface)  
+- Adaptive learning + guided evidence capture (IndexedDB)  
+- Fastify `GET /skills*`, `POST /skills/validate`; writes remain 501  
+- Nested Firestore card allowlist rules in repo (local/emulator only until approved)  
+- Hybrid diagnostics verified on Chrome: IN_CLOUD + ON_DEVICE  
+
+## Tests
 
 - Frontend: **76** passed  
 - Backend: **16** passed  
 - Firestore rules emulator: **16** passed  
 
-## Local preview verified (SW cleared)
+## Submission assets
 
-`http://127.0.0.1:4173/` — Overview (Try TOT + Community nav + updated scope), Apprentice fixture with Evidence Passport + Adaptive progression + guided capture.
+- `docs/submission/DEVPOST.md`, `VIDEO_SCRIPT.md`, `DEMO_RUNBOOK.md`, `JUDGE_GUIDE.md`, `TECHNICAL_EVIDENCE.md`, `SCREENSHOTS.md`, `FINAL_SUBMISSION_CHECKLIST.md`  
+- Thumbnail draft: `docs/submission/assets/tot-devpost-thumbnail.jpg`  
+- Human handoff: `docs/HUMAN_HANDOFF.md`  
 
-## Not done / deferred
+## Remaining human-only work
 
-- Nano-less Ask TOT cloud fallback (LIMITED)  
-- Firestore rules production deploy (await supervisor)  
-- Merge/deploy of feature branch (await supervisor)  
-- Human: demo video + Devpost submit  
+1. Record ≤3 min English demo (`VIDEO_SCRIPT.md`)  
+2. Upload YouTube URL into Devpost  
+3. Paste Devpost story + submit before 17:00 America/Bogota  
 
-## Competitive differentiation (honest)
+## Known limitations
 
-TOT preserves the **ability to perform** a technique via contrastive evidence → author-reviewed Skill Cards → consent-gated synthesis → integrity/passport → private on-device assessment → criterion-level adaptive practice — not a generic chatbot or classifier.
+- Nano-less Ask TOT cloud fallback still **LIMITED** (not verified on separate browser)  
+- Production Firestore rules still baseline (nested hardening not live)  
+- Fastify Admin catalog may return explicit **503** without ADC  
+- PWA service worker can stale-cache; hard refresh / unregister if needed after deploy  

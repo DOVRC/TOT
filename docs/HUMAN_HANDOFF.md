@@ -2,8 +2,9 @@
 
 **Live app:** https://tot-ai-44de9.web.app  
 **GitHub:** https://github.com/DOVRC/TOT  
-**Branch (candidate):** `feature/final-competitive-release`  
-**Production Hosting commit (until release deploy):** `1267e0b`
+**Production commit:** `f556b5c` on `main` (competitive release deployed)  
+**Rollback Hosting target if needed:** prior release `1267e0b`  
+**Devpost thumbnail draft:** `docs/submission/assets/tot-devpost-thumbnail.jpg` (resize to 1500×1000 if required)
 
 ## What is ready for you
 

@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (COMPETITIVE_007 — local preview + Community Passport + rules review; Hosting still `1267e0b`)
+Last updated: 2026-11-30 (COMPETITIVE_009 — merged + Hosting deployed `f556b5c`)
 
 ## Live application
 
@@ -8,9 +8,9 @@ Last updated: 2026-11-30 (COMPETITIVE_007 — local preview + Community Passport
 | --- | --- |
 | Public URL | **https://tot-ai-44de9.web.app** |
 | Repository | https://github.com/DOVRC/TOT |
-| Branch | `main` |
+| Branch | `main` @ **`f556b5c`** |
 | Hosting channel | `live` (classic Firebase Hosting) |
-| Last Hosting release | 2026-11-30 ~13:03 local (second release after prod hardening) |
+| Last Hosting release | 2026-11-30 ~14:46 America/Bogota — competitive release |
 | Billing | Spark (free) — unchanged |
 
 ## Firebase project
