@@ -173,11 +173,49 @@ export function LibraryPage() {
               >
                 Export
               </button>
+              {skill.humanApprovedAt && !skill.fixture && skill.remotePublished ? (
+                <button
+                  type="button"
+                  disabled={busyId === skill.id}
+                  className="rounded-xl border border-[var(--obsidian)] bg-[var(--ivory)] px-3 py-2 text-xs disabled:opacity-60"
+                  onClick={() => {
+                    void (async () => {
+                      setBusyId(skill.id);
+                      setMessage(null);
+                      try {
+                        await unpublishSkillFromFirestore(skill.id);
+                        await upsertDownloadedSkill(
+                          {
+                            ...skill,
+                            remotePublished: false,
+                            publicationStatus:
+                              skill.publicationStatus === 'published'
+                                ? 'archived'
+                                : skill.publicationStatus,
+                          },
+                          Boolean(skill.fixture),
+                          false,
+                        );
+                        setMessage(
+                          `Unpublished ${skill.id} from Community (versions retained).`,
+                        );
+                        await refresh();
+                      } catch (err) {
+                        setMessage(err instanceof Error ? err.message : 'Unpublish failed');
+                      } finally {
+                        setBusyId(null);
+                      }
+                    })();
+                  }}
+                >
+                  Unpublish from Community
+                </button>
+              ) : null}
               {skill.humanApprovedAt && !skill.fixture ? (
                 <>
                   <button
                     type="button"
-                    disabled={busyId === skill.id}
+                    disabled={busyId === skill.id || Boolean(skill.remotePublished)}
                     className="rounded-xl bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] disabled:opacity-60"
                     onClick={() => {
                       void (async () => {
@@ -263,31 +301,7 @@ export function LibraryPage() {
                       })();
                     }}
                   >
-                    Publish to Community
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === skill.id}
-                    className="rounded-xl bg-[var(--surface)] px-3 py-2 text-xs disabled:opacity-60"
-                    onClick={() => {
-                      void (async () => {
-                        setBusyId(skill.id);
-                        setMessage(null);
-                        try {
-                          await unpublishSkillFromFirestore(skill.id);
-                          setMessage(
-                            `Unpublished ${skill.id} from Community (versions retained).`,
-                          );
-                          await refresh();
-                        } catch (err) {
-                          setMessage(err instanceof Error ? err.message : 'Unpublish failed');
-                        } finally {
-                          setBusyId(null);
-                        }
-                      })();
-                    }}
-                  >
-                    Unpublish
+                    {skill.remotePublished ? 'Published to Community' : 'Publish to Community'}
                   </button>
                 </>
               ) : null}

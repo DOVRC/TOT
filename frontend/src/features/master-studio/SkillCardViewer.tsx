@@ -103,17 +103,17 @@ export function SkillCardViewer(props: {
           ) : null}
 
           <div className="grid gap-3 md:grid-cols-2">
-            <div>
+            <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_35%,transparent)] bg-[color-mix(in_srgb,var(--success)_8%,transparent)] p-3">
               <h4 className="text-sm font-medium text-[var(--success)]">Correct references</h4>
-              <ul className="mt-1 space-y-1 text-sm muted">
+              <ul className="mt-2 space-y-1 text-sm">
                 {step.correctExamples.map((ex) => (
                   <li key={ex.id}>{ex.caption}</li>
                 ))}
               </ul>
             </div>
-            <div>
+            <div className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-3">
               <h4 className="text-sm font-medium text-[var(--danger)]">Incorrect references</h4>
-              <ul className="mt-1 space-y-1 text-sm muted">
+              <ul className="mt-2 space-y-1 text-sm">
                 {step.incorrectExamples.map((ex) => (
                   <li key={ex.id}>{ex.caption}</li>
                 ))}

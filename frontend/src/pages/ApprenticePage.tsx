@@ -33,6 +33,17 @@ import type { InferenceSource } from '../domain/schemas';
 
 type ManualMarks = Record<string, CriterionAssessmentStatus>;
 
+/** Clearly labeled synthetic engineering fixtures — not real learner photographs. */
+const SYNTHETIC_QA_FIXTURES = [
+  { id: 'qa-correct-diagonal', label: 'SYNTHETIC QA: correct diagonal', path: '/fixtures/qa-synthetic/qa-correct-diagonal.png' },
+  { id: 'qa-incorrect-skew', label: 'SYNTHETIC QA: incorrect skew', path: '/fixtures/qa-synthetic/qa-incorrect-skew.png' },
+  { id: 'qa-misaligned-corners', label: 'SYNTHETIC QA: misaligned corners', path: '/fixtures/qa-synthetic/qa-misaligned-corners.png' },
+  { id: 'qa-uneven-edges', label: 'SYNTHETIC QA: uneven edges', path: '/fixtures/qa-synthetic/qa-uneven-edges.png' },
+  { id: 'qa-obscured', label: 'SYNTHETIC QA: obscured evidence', path: '/fixtures/qa-synthetic/qa-obscured.png' },
+  { id: 'qa-blurred', label: 'SYNTHETIC QA: blurred', path: '/fixtures/qa-synthetic/qa-blurred.png' },
+  { id: 'qa-unrelated-object', label: 'SYNTHETIC QA: unrelated object', path: '/fixtures/qa-synthetic/qa-unrelated-object.png' },
+] as const;
+
 export function ApprenticePage() {
   const [params] = useSearchParams();
   const skillId = params.get('skillId');
@@ -48,6 +59,7 @@ export function ApprenticePage() {
   const [nanoStatus, setNanoStatus] = useState<string>('unknown');
   const [manualMode, setManualMode] = useState(false);
   const [manualMarks, setManualMarks] = useState<ManualMarks>({});
+  const [qaFixtureId, setQaFixtureId] = useState<string>(SYNTHETIC_QA_FIXTURES[0].id);
   const [lastPhotoKey, setLastPhotoKey] = useState<string | null>(null);
   const [askQuestion, setAskQuestion] = useState('Why does this step matter?');
   const [askBusy, setAskBusy] = useState(false);
@@ -163,6 +175,20 @@ export function ApprenticePage() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     setLastPhotoKey(null);
+  }
+
+  async function onLoadSyntheticQaFixture() {
+    const fixture = SYNTHETIC_QA_FIXTURES.find((f) => f.id === qaFixtureId);
+    if (!fixture) return;
+    try {
+      const response = await fetch(fixture.path);
+      if (!response.ok) throw new Error(`Fixture fetch failed (${response.status})`);
+      const blob = await response.blob();
+      const file = new File([blob], `${fixture.id}.png`, { type: blob.type || 'image/png' });
+      await onPracticePhoto(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Synthetic QA fixture load failed');
+    }
   }
 
   if (!skill) {
@@ -386,18 +412,43 @@ export function ApprenticePage() {
                 ))}
             </div>
           ) : null}
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--surface)] px-3 py-2 text-xs">
-            {busy ? <LoaderCircle className="animate-spin" size={14} /> : <Upload size={14} />}
-            {busy ? 'Assessing on-device…' : 'Upload practice photograph'}
-            <input
-              type="file"
-              accept="image/jpeg,image/png"
-              capture="environment"
-              className="sr-only"
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--ink)] px-3 py-2 text-xs text-[var(--ivory)]">
+              {busy ? <LoaderCircle className="animate-spin" size={14} /> : <Upload size={14} />}
+              {busy ? 'Assessing on-device…' : 'Upload practice photograph'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                className="sr-only"
+                disabled={busy}
+                onChange={(e) => void onPracticePhoto(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="muted">Engineering synthetic fixtures (not learner photos)</span>
+              <select
+                className="mt-1 block min-w-[14rem] rounded-xl border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-white/70 px-2 py-2"
+                value={qaFixtureId}
+                disabled={busy}
+                onChange={(e) => setQaFixtureId(e.target.value)}
+              >
+                {SYNTHETIC_QA_FIXTURES.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="rounded-xl border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] bg-white/80 px-3 py-2 text-xs"
               disabled={busy}
-              onChange={(e) => void onPracticePhoto(e.target.files?.[0] ?? null)}
-            />
-          </label>
+              onClick={() => void onLoadSyntheticQaFixture()}
+            >
+              Assess synthetic QA fixture
+            </button>
+          </div>
           {busy ? (
             <p className="text-xs muted" aria-live="polite">
               On-device visual assessment is running. Typical duration 10–40 seconds. Results appear
@@ -441,15 +492,33 @@ export function ApprenticePage() {
                   Manual / non-model assessment — inferenceSource is UNKNOWN by design.
                 </p>
               ) : null}
-              <p className="text-sm">
-                Overall: <strong>{feedback.overallStatus}</strong>
+              <p
+                className={`rounded-xl px-4 py-3 text-base font-medium ${
+                  feedback.overallStatus === 'pass'
+                    ? 'bg-[color-mix(in_srgb,var(--success)_16%,transparent)]'
+                    : feedback.overallStatus === 'needs_work'
+                      ? 'bg-[color-mix(in_srgb,var(--danger)_14%,transparent)]'
+                      : 'bg-[var(--surface)]'
+                }`}
+              >
+                Overall:{' '}
+                <strong className="uppercase tracking-wide">{feedback.overallStatus}</strong>
                 {feedback.insufficientEvidence ? ' · abstention / insufficient evidence' : ''}
               </p>
               <ul className="space-y-2">
                 {feedback.criterionObservations.map((row) => (
-                  <li key={row.criterionId} className="rounded-xl bg-[var(--surface)] p-3 text-sm">
-                    <p className="font-medium">{row.status}</p>
-                    <p className="muted mt-1">{row.observation}</p>
+                  <li
+                    key={row.criterionId}
+                    className={`rounded-xl border-l-4 p-3 text-sm ${
+                      row.status === 'SATISFIED'
+                        ? 'border-[var(--success)] bg-[color-mix(in_srgb,var(--success)_10%,transparent)]'
+                        : row.status === 'NOT_SATISFIED'
+                          ? 'border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)]'
+                          : 'border-[var(--gold)] bg-[var(--surface)]'
+                    }`}
+                  >
+                    <p className="font-medium tracking-wide">{row.status}</p>
+                    <p className="mt-1">{row.observation}</p>
                     {row.supportingObservation ? (
                       <p className="muted mt-1 text-xs">
                         Evidence: {row.evidenceAvailability ?? '—'} ·{' '}
@@ -457,7 +526,6 @@ export function ApprenticePage() {
                         {row.invariantAdjusted ? ' · adjusted by invariants' : ''}
                       </p>
                     ) : null}
-                    <p className="text-xs muted mt-1">criterionId: {row.criterionId}</p>
                   </li>
                 ))}
               </ul>
