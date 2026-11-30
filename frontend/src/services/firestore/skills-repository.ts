@@ -14,6 +14,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import type { Skill } from '../../domain/schemas';
+import { buildSkillQualityReport } from '../../domain/skill-quality-gate';
 import { getFirebaseRuntime } from '../firebase/app';
 import { getConsentDecision } from '../persistence/db';
 import {
@@ -101,6 +102,13 @@ export async function publishSkillToFirestore(params: {
   }
   if (consent.draftId !== params.skill.id) {
     throw new Error('Publication consent skillId does not match the Skill Card being published.');
+  }
+
+  const quality = await buildSkillQualityReport(params.skill, { forPublication: true });
+  if (!quality.mayPublish || quality.publication.hardBlock) {
+    throw new Error(
+      `Skill Quality Gate blocked publication: ${quality.validation.hardFailures.map((f) => f.detail).join(' | ') || quality.integrity.detail}`,
+    );
   }
 
   const sanitized = sanitizeSkillForFirestore({

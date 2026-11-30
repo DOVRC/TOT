@@ -157,16 +157,18 @@ export function LibraryPage() {
                 type="button"
                 className="rounded-xl bg-[var(--surface)] px-3 py-2 text-xs"
                 onClick={() => {
-                  try {
-                    if (!skill.humanApprovedAt && skill.publicationStatus === 'draft') {
-                      setMessage('Export requires a human-approved Skill Card.');
-                      return;
+                  void (async () => {
+                    try {
+                      if (!skill.humanApprovedAt && skill.publicationStatus === 'draft') {
+                        setMessage('Export requires a human-approved Skill Card.');
+                        return;
+                      }
+                      downloadPortableFile(await buildPortablePackage(skill));
+                      setMessage('Export downloaded (integrity hash included).');
+                    } catch (err) {
+                      setMessage(err instanceof Error ? err.message : 'Export failed');
                     }
-                    downloadPortableFile(buildPortablePackage(skill));
-                    setMessage('Export downloaded.');
-                  } catch (err) {
-                    setMessage(err instanceof Error ? err.message : 'Export failed');
-                  }
+                  })();
                 }}
               >
                 Export

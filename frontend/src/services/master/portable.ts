@@ -4,6 +4,12 @@ import {
   type PortableSkillManifest,
   type Skill,
 } from '../../domain/schemas';
+import {
+  computeSkillIntegrity,
+  verifySkillIntegrity,
+  type SkillIntegrity,
+} from '../../domain/skill-integrity';
+import { validateSkillCard } from '../../domain/skill-validation';
 import { upsertDownloadedSkill } from '../persistence/db';
 
 export const MAX_PORTABLE_JSON_BYTES = 2 * 1024 * 1024;
@@ -11,12 +17,21 @@ export const MAX_PORTABLE_JSON_BYTES = 2 * 1024 * 1024;
 export interface PortableSkillPackage {
   manifest: PortableSkillManifest;
   skill: Skill;
+  /** Optional content integrity record (SHA-256). Not a digital signature. */
+  integrity?: SkillIntegrity;
   sharedAssets?: Record<string, never>;
 }
 
-export function buildPortablePackage(skill: Skill): PortableSkillPackage {
+export async function buildPortablePackage(skill: Skill): Promise<PortableSkillPackage> {
   if (skill.publicationStatus === 'draft' && !skill.humanApprovedAt) {
     throw new Error('Only human-approved Skill Cards may be exported.');
+  }
+
+  const validation = validateSkillCard(skill);
+  if (!validation.ok) {
+    throw new Error(
+      `Skill Card failed structural validation: ${validation.hardFailures.map((f) => f.detail).join(' | ')}`,
+    );
   }
 
   const manifest = portableSkillManifestSchema.parse({
@@ -47,7 +62,9 @@ export function buildPortablePackage(skill: Skill): PortableSkillPackage {
     })),
   });
 
-  return { manifest, skill: exportSkill };
+  const integrity = await computeSkillIntegrity(exportSkill);
+
+  return { manifest, skill: exportSkill, integrity };
 }
 
 export function serializePortablePackage(pkg: PortableSkillPackage): string {
@@ -58,7 +75,7 @@ export function serializePortablePackage(pkg: PortableSkillPackage): string {
   return json;
 }
 
-export function parsePortablePackage(raw: string): PortableSkillPackage {
+export async function parsePortablePackage(raw: string): Promise<PortableSkillPackage> {
   if (new TextEncoder().encode(raw).byteLength > MAX_PORTABLE_JSON_BYTES) {
     throw new Error('Imported file exceeds 2 MB limit.');
   }
@@ -71,7 +88,7 @@ export function parsePortablePackage(raw: string): PortableSkillPackage {
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Invalid portable skill package.');
   }
-  const obj = parsed as { manifest?: unknown; skill?: unknown };
+  const obj = parsed as { manifest?: unknown; skill?: unknown; integrity?: SkillIntegrity };
   const manifest = portableSkillManifestSchema.parse(obj.manifest);
   const skill = skillSchema.parse(obj.skill);
   if (manifest.skillId !== skill.id) {
@@ -80,11 +97,28 @@ export function parsePortablePackage(raw: string): PortableSkillPackage {
   if (manifest.contentVersion !== skill.contentVersion) {
     throw new Error('Manifest contentVersion does not match skill.contentVersion');
   }
+
+  const validation = validateSkillCard(skill);
+  if (!validation.ok) {
+    throw new Error(
+      `Imported Skill Card failed structural validation: ${validation.hardFailures.map((f) => f.detail).join(' | ')}`,
+    );
+  }
+
+  if (obj.integrity) {
+    const verified = await verifySkillIntegrity(skill, obj.integrity);
+    if (!verified.ok) {
+      throw new Error(verified.reason ?? 'Imported Skill Card failed integrity verification.');
+    }
+    return { manifest, skill, integrity: obj.integrity };
+  }
+
+  // Older packages without integrity remain importable (compatibility path).
   return { manifest, skill };
 }
 
 export async function importPortablePackage(raw: string): Promise<Skill> {
-  const pkg = parsePortablePackage(raw);
+  const pkg = await parsePortablePackage(raw);
   await upsertDownloadedSkill(
     {
       ...pkg.skill,

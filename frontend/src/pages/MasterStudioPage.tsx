@@ -1009,12 +1009,14 @@ export function MasterStudioPage() {
               type="button"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--surface)] px-4 py-2 text-sm"
               onClick={() => {
-                try {
-                  const pkg = buildPortablePackage(draft.synthesizedCard!);
-                  downloadPortableFile(pkg);
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Export failed');
-                }
+                void (async () => {
+                  try {
+                    const pkg = await buildPortablePackage(draft.synthesizedCard!);
+                    downloadPortableFile(pkg);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Export failed');
+                  }
+                })();
               }}
             >
               <Upload size={14} /> Export approved JSON

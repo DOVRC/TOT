@@ -273,12 +273,15 @@ describe('Master Studio domain workflow', () => {
       humanApprovedAt: new Date().toISOString(),
       publicationStatus: 'in_review' as const,
     };
-    const pkg = buildPortablePackage(approved);
+    const pkg = await buildPortablePackage(approved);
     expect(pkg.manifest.format).toBe('tot-portable-skill');
     expect(pkg.manifest.includesSharedAssets).toBe(false);
+    expect(pkg.integrity?.algorithm).toBe('SHA-256');
+    expect(pkg.integrity?.contentHash).toMatch(/^[a-f0-9]{64}$|^fallback_/);
     const raw = serializePortablePackage(pkg);
-    const parsed = parsePortablePackage(raw);
+    const parsed = await parsePortablePackage(raw);
     expect(parsed.skill.id).toBe(approved.id);
+    expect(parsed.integrity?.contentHash).toBe(pkg.integrity?.contentHash);
 
     await importPortablePackage(raw);
     const skills = await listDownloadedSkills();
