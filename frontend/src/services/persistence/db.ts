@@ -4,6 +4,7 @@ import type {
   DownloadManifest,
   InferenceRecord,
   PracticeAttempt,
+  PracticeFeedback,
   Skill,
   SkillDraft,
   SynchronizationOperation,
@@ -13,6 +14,7 @@ import {
   downloadManifestSchema,
   inferenceRecordSchema,
   practiceAttemptSchema,
+  practiceFeedbackSchema,
   skillDraftSchema,
   skillSchema,
   synchronizationOperationSchema,
@@ -36,6 +38,7 @@ class TotDatabase extends Dexie {
   consentDecisions!: Table<ConsentDecision, string>;
   downloadManifests!: Table<DownloadManifest, string>;
   practiceAttempts!: Table<PracticeAttempt, string>;
+  practiceFeedback!: Table<PracticeFeedback, string>;
   privateBlobs!: Table<PrivateBlobRecord, string>;
   syncQueue!: Table<SynchronizationOperation, string>;
   inferenceRecords!: Table<InferenceRecord, string>;
@@ -56,6 +59,17 @@ class TotDatabase extends Dexie {
       consentDecisions: 'id, draftId, decidedAt',
       downloadManifests: 'skillId, downloadedAt',
       practiceAttempts: 'id, skillId, stepId, createdAt',
+      privateBlobs: 'id, kind, createdAt, draftId, exampleId',
+      syncQueue: 'id, status, createdAt',
+      inferenceRecords: 'id, operation, createdAt',
+    });
+    this.version(3).stores({
+      skills: 'id, publicationStatus, updatedAt, category, title',
+      skillDrafts: 'id, updatedAt, stage',
+      consentDecisions: 'id, draftId, decidedAt',
+      downloadManifests: 'skillId, downloadedAt',
+      practiceAttempts: 'id, skillId, stepId, createdAt',
+      practiceFeedback: 'attemptId, skillId, stepId, createdAt',
       privateBlobs: 'id, kind, createdAt, draftId, exampleId',
       syncQueue: 'id, status, createdAt',
       inferenceRecords: 'id, operation, createdAt',
@@ -142,6 +156,31 @@ export async function enqueueSyncOperation(op: SynchronizationOperation): Promis
   await totDb.syncQueue.put(parsed);
 }
 
+export async function savePracticeAttempt(attempt: PracticeAttempt): Promise<PracticeAttempt> {
+  const parsed = practiceAttemptSchema.parse(attempt);
+  await totDb.practiceAttempts.put(parsed);
+  return parsed;
+}
+
+export async function listPracticeAttempts(skillId?: string): Promise<PracticeAttempt[]> {
+  if (skillId) {
+    return totDb.practiceAttempts.where('skillId').equals(skillId).reverse().sortBy('createdAt');
+  }
+  return totDb.practiceAttempts.orderBy('createdAt').reverse().toArray();
+}
+
+export async function savePracticeFeedback(feedback: PracticeFeedback): Promise<PracticeFeedback> {
+  const parsed = practiceFeedbackSchema.parse(feedback);
+  await totDb.practiceFeedback.put(parsed);
+  return parsed;
+}
+
+export async function getPracticeFeedback(
+  attemptId: string,
+): Promise<PracticeFeedback | undefined> {
+  return totDb.practiceFeedback.get(attemptId);
+}
+
 export async function clearLocalProductData(): Promise<void> {
   await Promise.all([
     totDb.skills.clear(),
@@ -149,6 +188,7 @@ export async function clearLocalProductData(): Promise<void> {
     totDb.consentDecisions.clear(),
     totDb.downloadManifests.clear(),
     totDb.practiceAttempts.clear(),
+    totDb.practiceFeedback.clear(),
     totDb.privateBlobs.clear(),
     totDb.syncQueue.clear(),
     totDb.inferenceRecords.clear(),

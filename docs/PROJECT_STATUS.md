@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_002 Master Studio Chrome runtime)
+Last updated: 2026-11-30 (ITERATION_003 App Check diagnose + Apprentice assessment)
 
 ## Firebase project
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-30 (ITERATION_002 Master Studio Chrome runtime)
 | Phase 0 — Foundation | Complete |
 | Phase 1 — Hybrid AI feasibility | Complete for hackathon feasibility scope |
 | Phase 2 — Master Studio | Code complete; Chrome runtime partially AGENT-VERIFIED (see checklist) |
-| Phase 3 — Apprentice Mode | Viewer ready; assessment not started |
+| Phase 3 — Apprentice Mode | Private criterion assessment implemented (code + unit); Chrome ON_DEVICE runtime pending |
 | Phase 4+ | Not started |
 
 ## Evidence categories
@@ -120,12 +120,32 @@ ITERATION_002 Chrome runtime (2026-11-30, agent via Playwright CDP on Chrome 158
 
 Local model notes: Playwright ephemeral Chrome profiles report `Local model: unavailable` (`AI/api-not-enabled`). Chrome launched with Prompt API / on-device model flags reached `downloadable` → `downloading` → `available`.
 
+## App Check (ITERATION_003 Task A)
+
+Diagnostics **Test A** (`ONLY_IN_CLOUD`) failed on both:
+
+- Temporary Chrome profile (`tot-chrome-ai-profile`, CDP `:9333`)
+- Default Google Chrome profile used for local Master Studio
+
+Sanitized error: `AppCheck: Fetch server returned an HTTP error status. HTTP status: 403. (appCheck/fetch-status-error)`.
+
+**Did not** disable App Check, weaken enforcement, enable billing, or commit debug tokens. Likely human action: open DevTools console on localhost, copy the App Check debug token, register under Firebase Console → App Check → Manage debug tokens, reload.
+
+## Apprentice Mode (ITERATION_003 Task B)
+
+- Fixture Skill Card: `fixture-precision-diagonal-fold-v1` (handcrafted; labeled FIXTURE; not cloud-synthesized).
+- Operation `apprentice.private_criterion_assessment` with `PRIVATE_LOCAL_ONLY` / `ONLY_ON_DEVICE`; aborts on `IN_CLOUD`.
+- Criterion statuses: `SATISFIED` | `NOT_SATISFIED` | `INSUFFICIENT_EVIDENCE` | `NOT_APPLICABLE` (invalid statuses fail Zod; not coerced to success).
+- Practice photos stored as IndexedDB `practice_photo` with `neverSync: true`.
+- CODE/UNIT-VERIFIED (4 tests). Chrome end-to-end ON_DEVICE assessment still pending developer validation with local model available.
+
 ## Remaining Firebase / local actions
 
-1. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
-2. Auth + Firestore when starting publication (Phase 4).
-3. Deploy only with explicit authorization.
-4. Keep Spark plan; do not enable billing unless authorized.
+1. Register / rotate localhost App Check debug token (human).
+2. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
+3. Auth + Firestore when starting publication (Phase 4).
+4. Deploy only with explicit authorization.
+5. Keep Spark plan; do not enable billing unless authorized.
 
 ## Next phase
 

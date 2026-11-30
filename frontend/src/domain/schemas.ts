@@ -46,6 +46,49 @@ export const masterStudioStageSchema = z.enum([
   'transfer',
 ]);
 
+/**
+ * On-device models often return string lists as a bare string or as objects
+ * ({ text }, { criterion }, …). Coerce to string[] before strict validation.
+ */
+export function coerceStringList(value: unknown): string[] {
+  if (value == null) return [];
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed) out.push(trimmed);
+      continue;
+    }
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>;
+      for (const key of [
+        'text',
+        'criterion',
+        'description',
+        'value',
+        'name',
+        'label',
+        'observation',
+        'note',
+      ]) {
+        const candidate = record[key];
+        if (typeof candidate === 'string' && candidate.trim()) {
+          out.push(candidate.trim());
+          break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const stringListSchema = z.preprocess(coerceStringList, z.array(z.string()));
+
 export const acceptanceCriterionSchema = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
@@ -216,30 +259,64 @@ export const skillDraftSchema = z.object({
   lastAutosavedAt: z.string().datetime(),
 });
 
+export const criterionAssessmentStatusSchema = z.enum([
+  'SATISFIED',
+  'NOT_SATISFIED',
+  'INSUFFICIENT_EVIDENCE',
+  'NOT_APPLICABLE',
+]);
+
 export const practiceAttemptSchema = z.object({
   id: z.string().min(1),
   skillId: z.string().min(1),
   stepId: z.string().min(1),
   localPhotoKey: z.string().min(1),
+  mimeType: z.enum(['image/jpeg', 'image/png']).optional(),
+  byteLength: z.number().int().nonnegative().optional(),
   createdAt: z.string().datetime(),
   synced: z.literal(false),
 });
 
 export const practiceFeedbackSchema = z.object({
   attemptId: z.string().min(1),
+  skillId: z.string().min(1),
+  stepId: z.string().min(1),
+  operation: z.literal('apprentice.private_criterion_assessment'),
   criterionObservations: z.array(
     z.object({
-      criterionId: z.string(),
-      observation: z.string(),
+      criterionId: z.string().min(1),
+      observation: z.string().min(1),
+      status: criterionAssessmentStatusSchema,
+      /** Legacy nullable boolean retained for older UI readers; derived from status. */
       met: z.boolean().nullable(),
     }),
   ),
-  detectedMistakes: z.array(z.string()),
-  suggestedCorrections: z.array(z.string()),
+  detectedMistakes: z.array(z.string()).default([]),
+  suggestedCorrections: z.array(z.string()).default([]),
+  progressiveHintsShown: z.array(z.string()).default([]),
   insufficientEvidence: z.boolean(),
   overallStatus: z.enum(['pass', 'needs_work', 'abstain']),
   inferenceSource: inferenceSourceSchema,
+  requestedMode: inferenceModeSchema.default('ONLY_ON_DEVICE'),
+  classification: dataClassificationSchema.default('PRIVATE_LOCAL_ONLY'),
+  privateDataLeftDevice: z.literal(false).default(false),
   latencyMs: z.number().nonnegative(),
+  createdAt: z.string().datetime(),
+});
+
+/** Strict model payload for on-device criterion assessment (no silent success coercion). */
+export const privateCriterionAssessmentModelSchema = z.object({
+  criteria: z.array(
+    z.object({
+      criterionId: z.string().min(1),
+      status: criterionAssessmentStatusSchema,
+      observation: z.string().min(1),
+    }),
+  ),
+  detectedMistakes: stringListSchema.default([]),
+  suggestedCorrections: stringListSchema.default([]),
+  insufficientEvidence: z.boolean(),
+  caution: z.string().optional(),
 });
 
 export const inferenceRecordSchema = z.object({
@@ -287,49 +364,6 @@ export const visualObservationSchema = z.object({
   insufficientEvidence: z.boolean(),
   caution: z.string().optional(),
 });
-
-/**
- * On-device models often return string lists as a bare string or as objects
- * ({ text }, { criterion }, …). Coerce to string[] before strict validation.
- */
-export function coerceStringList(value: unknown): string[] {
-  if (value == null) return [];
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    return trimmed ? [trimmed] : [];
-  }
-  if (!Array.isArray(value)) return [];
-  const out: string[] = [];
-  for (const item of value) {
-    if (typeof item === 'string') {
-      const trimmed = item.trim();
-      if (trimmed) out.push(trimmed);
-      continue;
-    }
-    if (item && typeof item === 'object') {
-      const record = item as Record<string, unknown>;
-      for (const key of [
-        'text',
-        'criterion',
-        'description',
-        'value',
-        'name',
-        'label',
-        'observation',
-        'note',
-      ]) {
-        const candidate = record[key];
-        if (typeof candidate === 'string' && candidate.trim()) {
-          out.push(candidate.trim());
-          break;
-        }
-      }
-    }
-  }
-  return out;
-}
-
-const stringListSchema = z.preprocess(coerceStringList, z.array(z.string()));
 
 export const singleImageAnalysisSchema = z.object({
   exampleId: z.string().min(1),
@@ -404,6 +438,10 @@ export type SkillVersion = z.infer<typeof skillVersionSchema>;
 export type PortableSkillManifest = z.infer<typeof portableSkillManifestSchema>;
 export type PracticeAttempt = z.infer<typeof practiceAttemptSchema>;
 export type PracticeFeedback = z.infer<typeof practiceFeedbackSchema>;
+export type CriterionAssessmentStatus = z.infer<typeof criterionAssessmentStatusSchema>;
+export type PrivateCriterionAssessmentModel = z.infer<
+  typeof privateCriterionAssessmentModelSchema
+>;
 export type InferenceRecord = z.infer<typeof inferenceRecordSchema>;
 export type DownloadManifest = z.infer<typeof downloadManifestSchema>;
 export type SynchronizationOperation = z.infer<typeof synchronizationOperationSchema>;
