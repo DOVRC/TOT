@@ -222,6 +222,26 @@ export function ApprenticePage() {
             Upload a JPEG/PNG of your attempt for step <strong>{activeStep.title}</strong>. The
             photograph stays in IndexedDB on this device (<code>neverSync</code>).
           </p>
+          <div className="rounded-xl bg-[var(--surface)] p-3 text-sm space-y-2">
+            <p className="font-medium">Capture guidance (before you shoot)</p>
+            <ul className="list-disc pl-5 muted space-y-1">
+              {activeStep.acceptanceCriteria
+                .filter((c) => c.expertApproved && !c.unverifiable)
+                .map((c) => (
+                  <li key={c.id}>
+                    <strong>{c.description}:</strong>{' '}
+                    {c.captureGuidance || c.observableEvidence}
+                    {(c.requiredVisibleFeatures?.length ?? 0) > 0
+                      ? ` · Need visible: ${c.requiredVisibleFeatures!.join(', ')}`
+                      : ''}
+                  </li>
+                ))}
+            </ul>
+            <p className="text-xs muted">
+              Insufficient evidence is not a pass. If corners, outline, or crease are obscured,
+              recapture rather than forcing an assessment.
+            </p>
+          </div>
           <p className="text-xs muted">
             Gemini Nano / Prompt API status: <strong>{nanoStatus}</strong>
           </p>
@@ -319,10 +339,34 @@ export function ApprenticePage() {
                   <li key={row.criterionId} className="rounded-xl bg-[var(--surface)] p-3 text-sm">
                     <p className="font-medium">{row.status}</p>
                     <p className="muted mt-1">{row.observation}</p>
+                    {row.supportingObservation ? (
+                      <p className="muted mt-1 text-xs">
+                        Evidence: {row.evidenceAvailability ?? '—'} ·{' '}
+                        {row.supportingObservation}
+                        {row.invariantAdjusted ? ' · adjusted by invariants' : ''}
+                      </p>
+                    ) : null}
                     <p className="text-xs muted mt-1">criterionId: {row.criterionId}</p>
                   </li>
                 ))}
               </ul>
+              {feedback.overallStatus === 'abstain' ? (
+                <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
+                  <p className="font-medium">Recapture suggestions</p>
+                  <ul className="mt-1 list-disc pl-5 muted">
+                    {[
+                      ...new Set(
+                        activeStep.acceptanceCriteria.flatMap((c) => c.recaptureSuggestions ?? []),
+                      ),
+                    ].map((tip) => (
+                      <li key={tip}>{tip}</li>
+                    ))}
+                  </ul>
+                  <p className="text-xs muted mt-2">
+                    Previous attempts remain in local history. Upload a clearer photo to retry.
+                  </p>
+                </div>
+              ) : null}
               {feedback.suggestedCorrections.length > 0 ? (
                 <div className="rounded-xl bg-[var(--surface)] p-3 text-sm">
                   <p className="font-medium">Suggested corrections</p>

@@ -23,7 +23,11 @@ Frontend and backend each own lint, typecheck, unit/integration tests, and build
 
 Mocked unit tests are **not** proof of Gemini Nano or live Firebase behavior.
 
-Optional local probe: `frontend/scripts/apprentice-runtime-probe.mjs` against Chrome CDP `:9333` + Vite `:5173` records real ON_DEVICE outcomes without fabricating success.
+Optional local probes (Chrome CDP `:9333`):
+
+- `frontend/scripts/apprentice-runtime-probe.mjs` — quick ON_DEVICE smoke on labeled fixtures.
+- `frontend/scripts/apprentice-heldout-eval.mjs` — held-out controlled eval set (not used for prompt tuning).
+- `frontend/scripts/pwa-offline-probe.mjs` — production preview `:4173` offline reload via service worker.
 
 ## Backend focus
 

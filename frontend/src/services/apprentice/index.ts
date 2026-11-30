@@ -16,3 +16,8 @@ export {
   type AttemptHistoryEntry,
   type CriterionDelta,
 } from './learning';
+export {
+  applyEvidenceInvariants,
+  buildEvidenceFirstPrompt,
+  type NormalizedCriterionRow,
+} from './evidence';

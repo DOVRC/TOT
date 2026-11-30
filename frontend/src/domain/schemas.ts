@@ -89,6 +89,13 @@ export function coerceStringList(value: unknown): string[] {
 
 const stringListSchema = z.preprocess(coerceStringList, z.array(z.string()));
 
+export const evidenceAvailabilitySchema = z.enum([
+  'CLEAR',
+  'PARTIAL',
+  'OBSCURED',
+  'NOT_OBSERVABLE',
+]);
+
 export const acceptanceCriterionSchema = z.object({
   id: z.string().min(1),
   description: z.string().min(1),
@@ -101,6 +108,15 @@ export const acceptanceCriterionSchema = z.object({
   supportStatus: evidenceSupportSchema.default('uncertain'),
   insufficientEvidenceConditions: z.array(z.string()).default([]),
   unverifiable: z.boolean().default(false),
+  /** Optional expert evidence requirements (omitted on legacy Skill Cards). */
+  requiredCameraPerspective: z.string().optional(),
+  requiredVisibleFeatures: z.array(z.string()).optional(),
+  minimumRelevantCoverage: z.string().optional(),
+  referenceScaleRequirements: z.string().optional(),
+  /** When omitted, treated as mandatory=true at assessment time. */
+  mandatory: z.boolean().optional(),
+  captureGuidance: z.string().optional(),
+  recaptureSuggestions: z.array(z.string()).optional(),
 });
 
 export const visualExampleSchema = z.object({
@@ -289,6 +305,12 @@ export const practiceFeedbackSchema = z.object({
       status: criterionAssessmentStatusSchema,
       /** Legacy nullable boolean retained for older UI readers; derived from status. */
       met: z.boolean().nullable(),
+      evidenceAvailability: evidenceAvailabilitySchema.optional(),
+      featureVisible: z.boolean().optional(),
+      evidenceSufficient: z.boolean().optional(),
+      supportingObservation: z.string().optional(),
+      evaluable: z.boolean().optional(),
+      invariantAdjusted: z.boolean().optional(),
     }),
   ),
   detectedMistakes: z.array(z.string()).default([]),
@@ -311,6 +333,11 @@ export const privateCriterionAssessmentModelSchema = z.object({
       criterionId: z.string().min(1),
       status: criterionAssessmentStatusSchema,
       observation: z.string().min(1),
+      evidenceAvailability: evidenceAvailabilitySchema,
+      featureVisible: z.boolean(),
+      evidenceSufficient: z.boolean(),
+      supportingObservation: z.string().min(1),
+      evaluable: z.boolean(),
     }),
   ),
   detectedMistakes: stringListSchema.default([]),
@@ -439,6 +466,7 @@ export type PortableSkillManifest = z.infer<typeof portableSkillManifestSchema>;
 export type PracticeAttempt = z.infer<typeof practiceAttemptSchema>;
 export type PracticeFeedback = z.infer<typeof practiceFeedbackSchema>;
 export type CriterionAssessmentStatus = z.infer<typeof criterionAssessmentStatusSchema>;
+export type EvidenceAvailability = z.infer<typeof evidenceAvailabilitySchema>;
 export type PrivateCriterionAssessmentModel = z.infer<
   typeof privateCriterionAssessmentModelSchema
 >;

@@ -14,7 +14,7 @@ Complete at code level: expert drafts, contrastive examples, on-device observati
 
 ## Phase 3 — Apprentice Mode (in progress)
 
-Private visual practice, on-device criterion assessment, abstention, corrective learning (attempt history / progressive hints / manual mode). Chrome ON_DEVICE verified on synthetic fixtures (ITERATION_004); accuracy on ambiguous inputs still needs hardening. Cloud Skill Card path remains App Check blocked.
+Private visual practice, evidence-first on-device criterion assessment, deterministic abstention invariants, corrective learning, capture guidance, production PWA offline reload verified. Held-out synthetic eval: false-accept 0; some over-abstention on clear correct folds. Cloud Skill Card path remains App Check blocked.
 
 ## Phase 4 — Publication and offline library
 

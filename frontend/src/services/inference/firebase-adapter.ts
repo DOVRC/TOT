@@ -74,6 +74,13 @@ function apprenticeCriterionSchema() {
               ],
             }),
             observation: Schema.string(),
+            evidenceAvailability: Schema.enumString({
+              enum: ['CLEAR', 'PARTIAL', 'OBSCURED', 'NOT_OBSERVABLE'],
+            }),
+            featureVisible: Schema.boolean(),
+            evidenceSufficient: Schema.boolean(),
+            supportingObservation: Schema.string(),
+            evaluable: Schema.boolean(),
           },
         }),
       }),

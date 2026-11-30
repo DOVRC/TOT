@@ -1,7 +1,6 @@
 import {
   privateCriterionAssessmentModelSchema,
   practiceFeedbackSchema,
-  type AcceptanceCriterion,
   type CriterionAssessmentStatus,
   type PracticeAttempt,
   type PracticeFeedback,
@@ -23,6 +22,7 @@ import {
   criterionCorrectionsForFailures,
   selectProgressiveHints,
 } from './learning';
+import { applyEvidenceInvariants, buildEvidenceFirstPrompt } from './evidence';
 
 export const APPRENTICE_ASSESSMENT_OPERATION = 'apprentice.private_criterion_assessment';
 
@@ -56,12 +56,6 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
   return `data:${blob.type || 'application/octet-stream'};base64,${btoa(binary)}`;
 }
 
-function statusToMet(status: CriterionAssessmentStatus): boolean | null {
-  if (status === 'SATISFIED') return true;
-  if (status === 'NOT_SATISFIED') return false;
-  return null;
-}
-
 function deriveOverallStatus(
   criteria: Array<{ status: CriterionAssessmentStatus }>,
   insufficientEvidence: boolean,
@@ -73,31 +67,6 @@ function deriveOverallStatus(
   }
   if (criteria.some((c) => c.status === 'NOT_SATISFIED')) return 'needs_work';
   return 'abstain';
-}
-
-function buildAssessmentPrompt(step: SkillStep, criteria: AcceptanceCriterion[]): string {
-  return [
-    'You assess a single still practice photograph against expert acceptance criteria.',
-    'Return compact JSON only with keys: criteria, detectedMistakes, suggestedCorrections,',
-    'insufficientEvidence, caution.',
-    'criteria must be an array of objects: { criterionId, status, observation }.',
-    'status MUST be exactly one of: SATISFIED, NOT_SATISFIED, INSUFFICIENT_EVIDENCE, NOT_APPLICABLE.',
-    'Do not invent motion, force, or invisible properties from a still image.',
-    'If evidence is weak or the criterion cannot be judged from this photo, use INSUFFICIENT_EVIDENCE',
-    'or NOT_APPLICABLE — do not guess SATISFIED.',
-    `stepTitle=${step.title}`,
-    `stepInstructions=${step.instructions}`,
-    'criteriaJSON=',
-    JSON.stringify(
-      criteria.map((c) => ({
-        criterionId: c.id,
-        description: c.description,
-        observableEvidence: c.observableEvidence,
-        insufficientEvidenceConditions: c.insufficientEvidenceConditions,
-        unverifiable: c.unverifiable,
-      })),
-    ),
-  ].join('\n');
 }
 
 export async function storePracticePhotograph(file: File): Promise<{
@@ -155,7 +124,7 @@ export async function runPrivateCriterionAssessment(params: {
       classification: 'PRIVATE_LOCAL_ONLY',
       requestedMode: 'ONLY_ON_DEVICE',
       structuredOutput: 'apprentice_criterion',
-      prompt: buildAssessmentPrompt(params.step, criteria),
+      prompt: buildEvidenceFirstPrompt(params.step.title, params.step.instructions, criteria),
       image: {
         mimeType: (photo.mimeType as 'image/jpeg' | 'image/png') || 'image/jpeg',
         dataUrl,
@@ -203,14 +172,15 @@ export async function runPrivateCriterionAssessment(params: {
         observation: 'Model omitted this criterion; treating as insufficient evidence.',
         status: 'INSUFFICIENT_EVIDENCE' as const,
         met: null,
+        evidenceAvailability: 'NOT_OBSERVABLE' as const,
+        featureVisible: false,
+        evidenceSufficient: false,
+        supportingObservation: 'Criterion omitted by model.',
+        evaluable: false,
+        invariantAdjusted: true,
       };
     }
-    return {
-      criterionId: row.criterionId,
-      observation: row.observation,
-      status: row.status,
-      met: statusToMet(row.status),
-    };
+    return applyEvidenceInvariants(row, c);
   });
 
   const insufficientEvidence =

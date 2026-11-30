@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_004 real Apprentice ON_DEVICE + corrective learning)
+Last updated: 2026-11-30 (ITERATION_005 evidence-first assessment + PWA offline)
 
 ## Firebase project
 
@@ -78,13 +78,13 @@ User-provided runtime observations from an earlier session. Not independently re
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (ITERATION_004)
+## Quality checks (ITERATION_005)
 
 ### Frontend
 
 - lint: pass
 - typecheck: pass
-- test: **40 passed** / 13 files
+- test: **44 passed** / 14 files
 - build: pass (`dist/sw.js` + Workbox precache generated)
 
 ### Backend
@@ -151,11 +151,11 @@ Sanitized error: `AppCheck: Fetch server returned an HTTP error status. HTTP sta
 
 Private data left device: No (UI). Do not treat Nano accuracy as verified for real origami photos.
 
-### Offline / backend independence (ITERATION_004)
+### Offline / backend independence
 
-- Browser reported offline while shell remained usable; attempt history still visible (3 local attempts).
-- Dev-server full reload while offline: **FAILED** (`net::ERR_INTERNET_DISCONNECTED`) — Vite assets are not SW-cached in `npm run dev`. Production build generates Workbox SW; production offline reload not separately exercised in this iteration.
-- Backend status can remain stale “online” until a health poll runs; local Apprentice path does not require backend for assessment.
+- Dev-server full reload while offline: **FAILED** (Vite not SW-cached).
+- **Production preview (`vite preview` :4173):** AGENT-VERIFIED offline reload — SW ready, Apprentice shell visible while Browser: offline (ITERATION_005).
+- Local Apprentice assessment path does not require backend.
 
 ### App Check containment UX
 
@@ -163,16 +163,53 @@ Private data left device: No (UI). Do not treat Nano accuracy as verified for re
 - Failed cloud synthesis preserves draft/consent; does not invent a Skill Card.
 - Token registration remains a **suspected** remediation until cloud inference succeeds.
 
+## Evidence-first assessment (ITERATION_005)
+
+- Model schema extended with `evidenceAvailability` (`CLEAR|PARTIAL|OBSCURED|NOT_OBSERVABLE`), `featureVisible`, `evidenceSufficient`, `supportingObservation`, `evaluable`.
+- Deterministic post-model invariants downgrade unsafe `SATISFIED` / mandatory `NOT_APPLICABLE` when evidence is weak (CODE/UNIT-VERIFIED).
+- Acceptance criteria optional fields: camera perspective, required features, capture guidance, recapture suggestions, mandatory flag (legacy cards remain valid).
+- Capture guidance + recapture UX on Apprentice page; retry preserves attempt history.
+
+### Held-out synthetic eval (AGENT-VERIFIED, not prompt-tuning set)
+
+| Case | Expected | Obtained | Source |
+| --- | --- | --- | --- |
+| correct-fold | pass | abstain | ON_DEVICE (~25s) — false negative / over-abstention |
+| misaligned-corners | needs_work/abstain | abstain | ON_DEVICE |
+| uneven-edges | needs_work/abstain | abstain | ON_DEVICE |
+| partially-covered | abstain | abstain | ON_DEVICE |
+| severely-blurred | abstain | abstain | ON_DEVICE |
+| unrelated-object | abstain | abstain | ON_DEVICE |
+| blank-image | abstain | abstain | ON_DEVICE |
+
+- False acceptance rate on judged held-out set: **0**
+- Correct assessment rate (including false negative on correct-fold): **6/7 ≈ 0.86**
+- Tradeoff: evidence-first invariants eliminated ambiguous false passes but can over-abstain on clear synthetic “correct” folds.
+
+## Firebase Auth / Firestore prep (read-only inventory)
+
+**Present in code:**
+- Frontend: `firebase/auth` `getAuth` initialized with AI Logic / App Check.
+- Backend: Admin Auth token verification middleware; Admin Firestore helpers; skill routes still **501**.
+- Restrictive Firestore rules file present; Hosting config present.
+
+**Missing for publication:**
+- End-user sign-in UI / session persistence product flows.
+- Skill publish/list/download Firestore collections + security rules for authors/learners.
+- Content versioning / moderation APIs beyond 501 stubs.
+- Backend dependency on ADC for privileged Admin ops.
+
+**Do not** enable Auth providers, create Firestore indexes, or deploy rules without authorization.
+
 ## Remaining Firebase / local actions
 
 1. Register / rotate localhost App Check debug token (human).
-2. Improve Nano abstention on ambiguous practice photos (prompt/eval).
-3. Production PWA offline reload verification (serve `frontend/dist`).
-4. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
-5. Auth + Firestore when starting publication (Phase 4).
-6. Deploy only with explicit authorization.
-7. Keep Spark plan; do not enable billing unless authorized.
+2. Tune evidence-first thresholds to reduce false negatives on clear correct folds (without raising false accepts).
+3. Backend ADC / `GOOGLE_APPLICATION_CREDENTIALS` for privileged Admin ops.
+4. Auth + Firestore when starting publication (Phase 4) — inventory above.
+5. Deploy only with explicit authorization.
+6. Keep Spark plan; do not enable billing unless authorized.
 
 ## Next phase
 
-Continue Phase 3 hardening + product audit: real-photo accuracy, PWA offline production check, then Auth/Firestore publication when unblocked.
+Product audit / persistence hardening, then Auth/Firestore publication when App Check unblocked and authorized.

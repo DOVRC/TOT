@@ -8,7 +8,7 @@ import type { Skill } from '../schemas';
 export const precisionDiagonalFoldSkillFixture: Skill = {
   id: 'fixture-precision-diagonal-fold-v1',
   schemaVersion: 1,
-  contentVersion: 1,
+  contentVersion: 2,
   title: 'Precision diagonal fold',
   description:
     'FIXTURE: Fold a square sheet corner-to-corner so opposite corners align and the crease appears straight. Handcrafted for Apprentice Mode testing — not a cloud-synthesized Skill Card.',
@@ -27,7 +27,7 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
   visibility: 'public',
   publicationStatus: 'published',
   createdAt: '2026-11-30T00:00:00.000Z',
-  updatedAt: '2026-11-30T00:00:00.000Z',
+  updatedAt: '2026-11-30T06:00:00.000Z',
   remotePublished: false,
   steps: [
     {
@@ -64,6 +64,17 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
           supportStatus: 'supported',
           insufficientEvidenceConditions: ['Corner tips are outside the frame or heavily blurred'],
           unverifiable: false,
+          mandatory: true,
+          requiredCameraPerspective: 'Overhead or slightly angled top-down so both corner tips are in frame',
+          requiredVisibleFeatures: ['both corner tips', 'stacked corner meeting point'],
+          minimumRelevantCoverage: 'Both corners fully visible without crop',
+          captureGuidance:
+            'Frame the whole folded sheet from above. Ensure both corner tips are sharp and unobscured.',
+          recaptureSuggestions: [
+            'Move closer so corner tips fill more of the frame',
+            'Reduce blur; hold the camera steady',
+            'Remove fingers covering the corners',
+          ],
         },
         {
           id: 'pdf-ac-triangle',
@@ -76,6 +87,15 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
           supportStatus: 'supported',
           insufficientEvidenceConditions: ['Photo crops away most of the paper outline'],
           unverifiable: false,
+          mandatory: true,
+          requiredCameraPerspective: 'Top-down showing the full folded outline',
+          requiredVisibleFeatures: ['full outer outline', 'three edges of the triangle'],
+          minimumRelevantCoverage: 'Entire folded sheet outline visible',
+          captureGuidance: 'Include the full paper outline with a contrasting background.',
+          recaptureSuggestions: [
+            'Zoom out to show the complete outline',
+            'Use a contrasting surface under the paper',
+          ],
         },
         {
           id: 'pdf-ac-crease',
@@ -88,6 +108,15 @@ export const precisionDiagonalFoldSkillFixture: Skill = {
           supportStatus: 'supported',
           insufficientEvidenceConditions: ['Lighting or glare hides the crease'],
           unverifiable: false,
+          mandatory: true,
+          requiredCameraPerspective: 'Top-down with even lighting along the diagonal',
+          requiredVisibleFeatures: ['main crease line', 'crease endpoints'],
+          minimumRelevantCoverage: 'Crease visible for most of its length',
+          captureGuidance: 'Avoid glare; light the crease so it reads as a continuous line.',
+          recaptureSuggestions: [
+            'Change angle to reduce glare on the crease',
+            'Increase lighting contrast along the fold',
+          ],
         },
       ],
       commonMistakes: ['Creasing before corners meet', 'Skewed diagonal'],
