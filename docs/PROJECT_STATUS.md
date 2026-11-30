@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (Phase 2 Master Studio closeout)
+Last updated: 2026-11-30 (ITERATION_002 Master Studio Chrome runtime)
 
 ## Firebase project
 
@@ -21,7 +21,7 @@ Last updated: 2026-11-30 (Phase 2 Master Studio closeout)
 | --- | --- |
 | Phase 0 — Foundation | Complete |
 | Phase 1 — Hybrid AI feasibility | Complete for hackathon feasibility scope |
-| Phase 2 — Master Studio | Complete at code level; Chrome runtime pending developer validation |
+| Phase 2 — Master Studio | Code complete; Chrome runtime partially AGENT-VERIFIED (see checklist) |
 | Phase 3 — Apprentice Mode | Viewer ready; assessment not started |
 | Phase 4+ | Not started |
 
@@ -50,16 +50,16 @@ User-provided runtime observations from an earlier session. Not independently re
 
 | Capability | Classification |
 | --- | --- |
-| Multi-stage Master Studio UI (define → transfer) | IMPLEMENTED BUT NOT RUNTIME-VERIFIED |
-| Skill draft create / autosave / restore (IndexedDB) | CODE/UNIT-VERIFIED |
-| Step create / reorder / edit | CODE/UNIT-VERIFIED |
-| Correct/incorrect example capture + private blob storage | IMPLEMENTED BUT NOT RUNTIME-VERIFIED (unit validates shape/MIME) |
+| Multi-stage Master Studio UI (define → transfer) | AGENT-VERIFIED through Consent/Synthesize; Card/Transfer blocked by App Check |
+| Skill draft create / autosave / restore (IndexedDB) | AGENT-VERIFIED + CODE/UNIT-VERIFIED |
+| Step create / reorder / edit | AGENT-VERIFIED + CODE/UNIT-VERIFIED |
+| Correct/incorrect example capture + private blob storage | AGENT-VERIFIED (synthetic PNGs; IndexedDB private local asset) |
 | Client-side image resize / size / MIME validation | CODE/UNIT-VERIFIED |
-| Contrastive analysis via Firebase AI Logic (`ONLY_ON_DEVICE`) | IMPLEMENTED BUT NOT RUNTIME-VERIFIED (adapter mocked in tests) |
-| Private image cloud fallback rejection | CODE/UNIT-VERIFIED |
-| Observation provenance + expert accept/edit/reject | CODE/UNIT-VERIFIED |
-| Explicit cloud consent + fingerprint invalidation | CODE/UNIT-VERIFIED |
-| Cloud Skill Card synthesis (`ONLY_IN_CLOUD`) with Zod validation | IMPLEMENTED BUT NOT RUNTIME-VERIFIED (adapter mocked in tests) |
+| Contrastive analysis via Firebase AI Logic (`ONLY_ON_DEVICE`) | AGENT-VERIFIED after structured-output coercion fix |
+| Private image cloud fallback rejection | CODE/UNIT-VERIFIED; runtime kept `Private data left device: No` |
+| Observation provenance + expert accept/edit/reject | AGENT-VERIFIED (5 observations accepted) |
+| Explicit cloud consent + fingerprint invalidation | AGENT-VERIFIED (`photographsIncluded: false`) |
+| Cloud Skill Card synthesis (`ONLY_IN_CLOUD`) with Zod validation | BLOCKED at runtime by App Check 403 on `firebasevertexai.googleapis.com` |
 | Rejection of fabricated observation/step references | CODE/UNIT-VERIFIED |
 | Skill Card human approval before share/export | CODE/UNIT-VERIFIED |
 | Portable export/import (`tot-portable-skill` v1) | CODE/UNIT-VERIFIED |
@@ -104,19 +104,21 @@ User-provided runtime observations from an earlier session. Not independently re
 
 ## Manual Chrome validation checklist (developer)
 
-Do **not** treat these as passed until executed in Google Chrome:
+ITERATION_002 Chrome runtime (2026-11-30, agent via Playwright CDP on Chrome 158 with Gemini Nano flags):
 
-1. Create a new skill in Master Studio (title/category optional expansion).
-2. Add a correct photograph and an incorrect photograph for a step.
-3. Run on-device contrastive analysis; confirm actual source `ON_DEVICE` and private-data-left-device = No.
-4. Inspect generated observations; accept/edit/reject; add an expert observation.
-5. Open consent stage; verify payload contains no images.
-6. Authorize cloud synthesis; generate Skill Card; confirm `IN_CLOUD` source.
-7. Review card; approve and save locally.
-8. Open from Skill Library; open in Apprentice Mode; navigate steps.
-9. Export approved JSON; re-import; confirm library entry.
-10. Stop backend; confirm Master Studio drafts and library still work.
-11. Optional: offline PWA reload on `npm run preview` (`:4173`).
+1. Create a new skill in Master Studio — **PASSED**
+2. Add correct + incorrect photographs — **PASSED** (synthetic PNGs; shown as `private local asset`)
+3. On-device contrastive analysis — **PASSED** after fix (`Actual source: ON_DEVICE`, private data left device: No; example duration ~41s end-to-end). Prior failure: Zod `STRUCTURED_OUTPUT_VALIDATION_FAILED` when Nano returned object/string shapes for list fields — fixed via `coerceStringList` + stricter prompts.
+4. Inspect/accept observations — **PASSED** (5 AI suggestions accepted)
+5. Consent payload excludes images — **PASSED** (`photographsIncluded: false`)
+6. Authorize cloud synthesis; confirm `IN_CLOUD` — **BLOCKED** (`AppCheck` HTTP 403 fetching Vertex AI / `AI/error`). Did **not** fabricate success.
+7. Review card; approve and save locally — **NOT REACHED** (blocked by #6)
+8. Skill Library + Apprentice Mode — **NOT REACHED**
+9. Export/import portable JSON — **NOT REACHED**
+10. Stop backend; drafts/library still work — **PENDING** (backend was online during this run)
+11. Optional offline PWA preview — **NOT RUN**
+
+Local model notes: Playwright ephemeral Chrome profiles report `Local model: unavailable` (`AI/api-not-enabled`). Chrome launched with Prompt API / on-device model flags reached `downloadable` → `downloading` → `available`.
 
 ## Remaining Firebase / local actions
 

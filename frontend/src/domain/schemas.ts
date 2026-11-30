@@ -288,26 +288,69 @@ export const visualObservationSchema = z.object({
   caution: z.string().optional(),
 });
 
+/**
+ * On-device models often return string lists as a bare string or as objects
+ * ({ text }, { criterion }, …). Coerce to string[] before strict validation.
+ */
+export function coerceStringList(value: unknown): string[] {
+  if (value == null) return [];
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? [trimmed] : [];
+  }
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed) out.push(trimmed);
+      continue;
+    }
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>;
+      for (const key of [
+        'text',
+        'criterion',
+        'description',
+        'value',
+        'name',
+        'label',
+        'observation',
+        'note',
+      ]) {
+        const candidate = record[key];
+        if (typeof candidate === 'string' && candidate.trim()) {
+          out.push(candidate.trim());
+          break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const stringListSchema = z.preprocess(coerceStringList, z.array(z.string()));
+
 export const singleImageAnalysisSchema = z.object({
   exampleId: z.string().min(1),
   label: z.enum(['correct', 'incorrect']),
-  observableDifferences: z.array(z.string()).default([]),
-  visualCharacteristics: z.array(z.string()).default([]),
-  possibleErrors: z.array(z.string()).default([]),
-  evidence: z.array(z.string()).default([]),
-  candidateCriteria: z.array(z.string()).default([]),
-  additionalEvidenceNeeded: z.array(z.string()).default([]),
+  observableDifferences: stringListSchema.default([]),
+  visualCharacteristics: stringListSchema.default([]),
+  possibleErrors: stringListSchema.default([]),
+  evidence: stringListSchema.default([]),
+  candidateCriteria: stringListSchema.default([]),
+  additionalEvidenceNeeded: stringListSchema.default([]),
   supportStatus: evidenceSupportSchema.default('uncertain'),
   insufficientEvidence: z.boolean(),
   caution: z.string().optional(),
 });
 
 export const contrastiveComparisonSchema = z.object({
-  observableDifferences: z.array(z.string()).default([]),
-  candidateCriteria: z.array(z.string()).default([]),
-  possibleErrors: z.array(z.string()).default([]),
-  ambiguityNotes: z.array(z.string()).default([]),
-  additionalEvidenceNeeded: z.array(z.string()).default([]),
+  observableDifferences: stringListSchema.default([]),
+  candidateCriteria: stringListSchema.default([]),
+  possibleErrors: stringListSchema.default([]),
+  ambiguityNotes: stringListSchema.default([]),
+  additionalEvidenceNeeded: stringListSchema.default([]),
   insufficientEvidence: z.boolean().default(false),
 });
 
