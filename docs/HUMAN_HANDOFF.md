@@ -6,7 +6,8 @@
 **Firestore rules:** nested-card allowlist **deployed** 2026-11-30 after emulator 16/16  
 **Rollback Hosting target if needed:** prior release `1267e0b`  
 **Devpost cover:** `TOT_SUBMISSION_READY/01_THUMBNAIL/TOT-COVER.png` (1500×1000 PNG) and `docs/submission/assets/TOT-COVER.png`  
-**Screenshots:** `TOT_SUBMISSION_READY/02_SCREENSHOTS/` + `docs/submission/assets/screenshots/`
+**Screenshots:** `TOT_SUBMISSION_READY/02_SCREENSHOTS/` (Chrome headless 1440×900 from production) + `docs/submission/assets/screenshots/`  
+**Optional human QA:** authenticated disposable publish smoke after rules deploy (agent cannot complete Google MFA/login)
 
 ## What is ready for you
 
