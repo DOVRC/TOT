@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-11-30T15:13:05.550Z",
+  "items": [
+    {
+      "name": "qa-correct-diagonal",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-correct-diagonal.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-misaligned-corners",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-misaligned-corners.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-uneven-edges",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-uneven-edges.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-obscured",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-obscured.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-blurred",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-blurred.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-unrelated-object",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-unrelated-object.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    },
+    {
+      "name": "qa-incorrect-skew",
+      "file": "artifacts\\final-sprint\\fixtures\\qa-incorrect-skew.png",
+      "label": "SYNTHETIC_FIXTURE",
+      "note": "Engineering QA only — not real expert photography"
+    }
+  ]
+}
