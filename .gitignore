@@ -30,6 +30,9 @@ coverage/
 *.tsbuildinfo
 **/*.tsbuildinfo
 
+# Firebase CLI local cache
+.firebase/
+
 # Logs / emulator artifacts
 logs/
 *.log

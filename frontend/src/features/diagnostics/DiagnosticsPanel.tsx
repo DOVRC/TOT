@@ -147,12 +147,20 @@ export function DiagnosticsPanel() {
             </button>
           </div>
         </div>
-        <div className="md:col-span-2 rounded-xl bg-[var(--surface)] p-3 text-xs muted leading-relaxed">
-          App Check (localhost): open Chrome DevTools → Console for{' '}
-          <code className="mx-1">AppCheck debug token</code>, register it under Firebase Console →
-          App Check → Manage debug tokens, then reload. Never commit debug tokens. If a token was
-          exposed, revoke it in the console and generate a replacement.
-        </div>
+        {import.meta.env.DEV ? (
+          <div className="md:col-span-2 rounded-xl bg-[var(--surface)] p-3 text-xs muted leading-relaxed">
+            App Check (localhost): open Chrome DevTools → Console for{' '}
+            <code className="mx-1">AppCheck debug token</code>, register it under Firebase Console →
+            App Check → Manage debug tokens, then reload. Never commit debug tokens. If a token was
+            exposed, revoke it in the console and generate a replacement.
+          </div>
+        ) : (
+          <div className="md:col-span-2 rounded-xl bg-[var(--surface)] p-3 text-xs muted leading-relaxed">
+            App Check (production): reCAPTCHA Enterprise attestation only. Debug tokens are not used
+            on Hosting. Cloud inference requires a valid App Check token from the production site
+            key.
+          </div>
+        )}
       </section>
 
       <div className="flex flex-wrap gap-3">

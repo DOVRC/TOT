@@ -1,6 +1,16 @@
 # Deployment runbook — TOT
 
-Canonical operational notes. **No unauthorized deploy.** See also `docs/submission/DEPLOYMENT.md` and the 12-step `docs/HUMAN_HANDOFF.md`.
+Canonical operational notes. See also `docs/submission/DEPLOYMENT.md` and `docs/HUMAN_HANDOFF.md`.
+
+## Live production
+
+| Item | Value |
+| --- | --- |
+| URL | https://tot-ai-44de9.web.app |
+| Project | `tot-ai-44de9` |
+| Hosting | Classic Firebase Hosting → `frontend/dist` |
+| Plan | Spark |
+| Last verified Hosting deploy | 2026-11-30 (`firebase deploy --only hosting`) |
 
 ## Prerequisites
 
@@ -35,10 +45,10 @@ firebase emulators:exec --only firestore "npm --prefix firebase test"
 ## Authorized Hosting deploy
 
 ```bat
-firebase deploy --only hosting
+firebase deploy --only hosting --project tot-ai-44de9
 ```
 
-Smoke: open https://tot-ai-44de9.web.app → Try TOT.
+Smoke: open https://tot-ai-44de9.web.app → Try TOT → Diagnostics A/B/C.
 
 ## Authorized Firestore rules deploy
 
@@ -55,6 +65,11 @@ Rules: keep prior `firebase/firestore.rules` revision in git and redeploy.
 
 ## App Check
 
-Register localhost debug token in Console if cloud AI tests fail with 403. Never commit the token.  
-Production builds must not enable `FIREBASE_APPCHECK_DEBUG_TOKEN` (gated by `import.meta.env.DEV` + localhost).  
-Rotate any previously exposed debug token before public demos.
+- **Production:** reCAPTCHA Enterprise only. Never enable debug provider on Hosting.
+- **Localhost DEV:** register console debug token in Console if cloud AI tests fail with 403. Never commit the token.
+- Rotate any previously exposed debug token before public demos (`docs/APPCHECK_DEBUG_TOKENS.md`).
+- Do not disable App Check or replay protection.
+
+## Backend
+
+Fastify is optional. Production Hosting builds strip localhost `VITE_API_BASE_URL`. Do not deploy Fastify to paid infrastructure without authorization.

@@ -1,14 +1,14 @@
-# Human handoff — TOT competition release candidate
+# Human handoff — TOT competition release
 
 You do not need the overnight ChatGPT thread. Use this checklist.
 
-## 1. Final Git branch and commit
+## 1. Live production application
 
-- Branch: `development/overnight`
-- See `git log -1` after the release-candidate commit (`chore: finalize TOT competition release candidate`).
-- Working tree should be clean after that commit.
+- **URL:** https://tot-ai-44de9.web.app
+- **Repo:** https://github.com/DOVRC/TOT (`main`)
+- Classic Firebase Hosting on Spark. Do not switch to App Hosting / Blaze without authorization.
 
-## 2. Commands to start TOT
+## 2. Commands to start TOT locally
 
 ```bat
 setup.bat
@@ -24,58 +24,60 @@ cd backend && npm run dev
 
 Frontend: http://127.0.0.1:5173 — Backend health: http://127.0.0.1:8000/health/live
 
-## 3. App Check token rotation
+## 3. App Check token rotation (localhost debug only)
+
+Production uses **reCAPTCHA Enterprise** only. Debug tokens are for localhost DEV.
 
 1. Firebase Console → App Check → Manage debug tokens.
-2. Revoke any previously exposed localhost debug token.
+2. **Revoke** any previously exposed localhost debug token.
 3. On localhost DEV, reload TOT, copy the new console debug token, register it.
 4. Do not commit tokens. Do not disable App Check or replay protection.
+5. See `docs/APPCHECK_DEBUG_TOKENS.md`.
 
-## 4. GitHub repository publication
+## 4. GitHub repository
 
-```bat
-git push -u origin development/overnight
-```
+Public at https://github.com/DOVRC/TOT. Homepage field should be https://tot-ai-44de9.web.app.
 
-Only after you authorize a public remote. Review `git status` and secret scan first.
-
-## 5. Firebase Hosting deployment
+## 5. Firebase Hosting redeploy (when authorized)
 
 ```bat
 cd frontend
+npm ci
 npm run build
 cd ..
 firebase deploy --only hosting --project tot-ai-44de9
 ```
 
-Requires explicit authorization. SPA rewrites already in `firebase.json`.
+SPA rewrites already in `firebase.json` (`frontend/dist` → `**` → `/index.html`).
 
 ## 6. Production App Check verification
 
-- Confirm reCAPTCHA Enterprise site key for Hosting domain.
-- Confirm debug provider is **not** active in production builds (`import.meta.env.DEV` gate).
-- Open production Diagnostics → Test A.
+- Confirm reCAPTCHA Enterprise site key covers Hosting domain.
+- Confirm debug provider is **not** active in production builds (`import.meta.env.DEV` + localhost gate).
+- Open production Diagnostics → Test A → expect real `IN_CLOUD`.
 
-## 7. Production cloud inference test
+## 7. Production cloud / local / hybrid inference
 
-Diagnostics Test A must report `IN_CLOUD` with real latency. Do not claim success from localhost alone.
+| Test | Expected |
+| --- | --- |
+| A | `IN_CLOUD` with real latency |
+| B | `ON_DEVICE` when Gemini Nano available |
+| C | Actual `inferenceSource` (`ON_DEVICE` or `IN_CLOUD`) |
 
-## 8. Production local inference test
+Do not claim success from localhost alone.
 
-Google Chrome profile with Gemini Nano → Diagnostics B/C and Apprentice assessment → expect `ON_DEVICE`.
+## 8. Production Authentication and Firestore smoke
 
-## 9. Production Authentication and Firestore smoke
-
-1. Sign in with Google on authorized Hosting domain.
-2. Publish a disposable `TOT QA TEST …` Skill Card.
+1. Sign in with Google on Hosting domain (Settings).
+2. Optionally publish a disposable `TOT QA TEST …` Skill Card.
 3. Verify Community Library → download → unpublish/archive.
 4. Confirm no practice photographs in Firestore.
 
-## 10. Original photograph collection
+## 9. Original photograph collection
 
 Replace synthetic QA fixtures with authorized real expert/apprentice photographs for evaluation credibility. Keep them `PRIVATE_LOCAL_ONLY`.
 
-## 11. Recommended demonstration sequence (~3 min)
+## 10. Recommended demonstration sequence (~3 min)
 
 1. Landing → Try TOT (no account).
 2. Example Skill Card → private practice photo → on-device assessment + corrective feedback.
@@ -84,10 +86,10 @@ Replace synthetic QA fixtures with authorized real expert/apprentice photographs
 5. Library → Community (signed-in) → offline reload of local card.
 6. Settings/Diagnostics only if judges ask.
 
-## 12. Devpost submission checklist
+## 11. Devpost submission checklist
 
-- [ ] Public repo URL
-- [ ] Hosting URL https://tot-ai-44de9.web.app
+- [x] Public repo URL — https://github.com/DOVRC/TOT
+- [x] Hosting URL — https://tot-ai-44de9.web.app
 - [ ] Demo video uploaded
 - [ ] Claims match `docs/EVALUATION_REPORT.md` / `docs/FINAL_SPRINT_REPORT.md`
 - [ ] Privacy wording accurate (no fabricated Nano/cloud results)
@@ -96,5 +98,5 @@ Replace synthetic QA fixtures with authorized real expert/apprentice photographs
 
 - Enable Blaze / billing
 - Disable App Check
-- Push or Hosting deploy (until you decide)
 - Submit Devpost / YouTube
+- Deploy Fastify to a paid host

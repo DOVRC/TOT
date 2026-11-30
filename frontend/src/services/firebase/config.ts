@@ -10,10 +10,24 @@ const firebaseEnvSchema = z.object({
   appCheckSiteKey: z.string().optional().default(''),
   cloudModel: z.string().default('gemini-3.5-flash-lite'),
   appName: z.string().default('TOT'),
-  apiBaseUrl: z.string().default('http://localhost:8000'),
+  // Empty string is valid for Hosting builds — Fastify is optional and never required.
+  apiBaseUrl: z.string().default(''),
 });
 
 export type FirebasePublicConfig = z.infer<typeof firebaseEnvSchema>;
+
+function resolveApiBaseUrl(): string {
+  const fromEnv = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
+  if (import.meta.env.PROD) {
+    // Hosting builds must never ship a localhost Fastify dependency, even when
+    // developers keep VITE_API_BASE_URL=http://localhost:8000 in .env.local.
+    if (!fromEnv || /localhost|127\.0\.0\.1/i.test(fromEnv)) {
+      return '';
+    }
+    return fromEnv;
+  }
+  return fromEnv || 'http://localhost:8000';
+}
 
 export function readPublicConfig(): FirebasePublicConfig {
   return firebaseEnvSchema.parse({
@@ -26,7 +40,7 @@ export function readPublicConfig(): FirebasePublicConfig {
     appCheckSiteKey: import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY,
     cloudModel: import.meta.env.VITE_FIREBASE_CLOUD_MODEL || 'gemini-3.5-flash-lite',
     appName: import.meta.env.VITE_APP_NAME || 'TOT',
-    apiBaseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+    apiBaseUrl: resolveApiBaseUrl(),
   });
 }
 

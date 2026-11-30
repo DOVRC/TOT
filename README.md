@@ -6,7 +6,11 @@ TOT is a hybrid AI web product for capturing, validating, transferring, and priv
 
 Team: **Daniel Ossa Velásquez** and **Yulian Bedoya** · License: **Apache 2.0** (`LICENSE`)
 
-Hosting (when deployed): https://tot-ai-44de9.web.app · Firebase project: `tot-ai-44de9`
+## Live demo
+
+**https://tot-ai-44de9.web.app**
+
+Classic Firebase Hosting (Spark). Public repository: https://github.com/DOVRC/TOT · Firebase project: `tot-ai-44de9`
 
 ## Problem
 
@@ -100,10 +104,9 @@ Judge path: Overview → **Try TOT — private practice demo**.
 
 ## Known limitations
 
-- Cloud synthesis may return App Check **403** until a localhost debug token is registered (human).
-- Firestore rules are verified in the **emulator**; production deploy requires authorization.
+- Localhost cloud AI may return App Check **403** until a DEV debug token is registered (human). Production Hosting uses reCAPTCHA Enterprise.
 - Assessment quality on real origami photos is not certified; synthetic/fixture results only.
-- Community Library needs deployed rules + published documents for live discovery.
+- Community Library may be empty until a signed-in expert publishes Skill Card metadata.
 
 ## Submission docs
 

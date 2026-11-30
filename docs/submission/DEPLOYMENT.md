@@ -1,29 +1,29 @@
 # Deployment notes — TOT
 
-**Do not deploy without explicit human authorization.** Billing must stay on Spark unless authorized.
+**Billing must stay on Spark unless authorized.**
 
-## Current cloud footprint
+## Live cloud footprint
 
 | Resource | ID / URL | Notes |
 | --- | --- | --- |
 | Firebase project | `tot-ai-44de9` | TOT AI |
-| Hosting | https://tot-ai-44de9.web.app | Serves `frontend/dist` per `firebase.json` |
-| App Check | reCAPTCHA Enterprise + debug | Localhost cloud AI may 403 until debug token registered |
-| Auth | Optional Google | Enable provider in Console if sign-in required |
-| Firestore | Rules in `firebase/firestore.rules` | Emulator-tested; **not** auto-deployed from overnight work |
+| Hosting | https://tot-ai-44de9.web.app | Classic Hosting serves `frontend/dist` |
+| App Check | reCAPTCHA Enterprise (prod) + localhost debug (DEV only) | Do not disable |
+| Auth | Google | Enabled; Hosting domain authorized |
+| Firestore | Rules in `firebase/firestore.rules` | Deployed; emulator-tested |
 
-## Frontend Hosting (authorized only)
+## Frontend Hosting
 
 ```bat
 cd frontend
 npm run build
 cd ..
-firebase deploy --only hosting
+firebase deploy --only hosting --project tot-ai-44de9
 ```
 
 Requires Firebase CLI login and project access. Never commit `.env.local`.
 
-## Firestore rules (authorized only)
+## Firestore rules
 
 ```bat
 firebase deploy --only firestore:rules
@@ -37,18 +37,11 @@ firebase emulators:exec --only firestore "npm --prefix firebase test"
 
 ## Backend
 
-Optional for demos. Skill HTTP routes remain **501**; authoritative publish path is the Firestore client.
-
-```bat
-cd backend
-npm run build
-npm run start
-```
-
-Configure Admin credentials via environment — never commit service-account JSON.
+Optional for demos. Skill HTTP routes remain **501**; authoritative publish path is the Firestore client. Do not deploy Fastify to a paid host without authorization.
 
 ## Post-deploy smoke
 
-1. Open Hosting URL → Try TOT.
-2. Diagnostics cloud test (may still need App Check).
-3. Sign-in + publish only after rules deploy.
+1. Open https://tot-ai-44de9.web.app → Try TOT.
+2. Diagnostics Test A → real `IN_CLOUD`.
+3. Diagnostics B/C when Nano available → real `ON_DEVICE` / actual source.
+4. Sign-in + optional Community publish after rules deploy.

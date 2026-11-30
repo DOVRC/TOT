@@ -1,6 +1,8 @@
 # Devpost submission draft — TOT
 
-**Provisional.** Claims marked ⚠ require human confirmation (Hosting deploy, debug-token rotation, video, public repo push) before final submit. See `docs/HUMAN_HANDOFF.md`.
+**Live app:** https://tot-ai-44de9.web.app · **Repo:** https://github.com/DOVRC/TOT
+
+Claims marked ⚠ still need human confirmation (debug-token rotation, demo video) before final Devpost submit. See `docs/HUMAN_HANDOFF.md`. Do **not** submit Devpost from this automation pass.
 
 ## Inspiration
 
@@ -8,7 +10,7 @@ Expert skill disappears when people leave. Checklists and videos preserve inform
 
 ## What it does
 
-TOT (Transfer of Techniques) helps experts turn correct vs incorrect examples into portable **Skill Cards**, then lets apprentices practice with private photographs assessed on-device. Judges can start from **Try TOT** without creating an account.
+TOT (Transfer of Techniques) helps experts turn correct vs incorrect examples into portable **Skill Cards**, then lets apprentices practice with private photographs assessed on-device. Judges can open **https://tot-ai-44de9.web.app** and start from **Try TOT** without creating an account.
 
 ## How we built it
 
@@ -38,8 +40,8 @@ Hybrid inference is most valuable when privacy policy is a product feature, not 
 
 ## What's next for TOT
 
-- Rotate App Check debug token; deploy Hosting; record demo video ⚠
-- Authorized Firestore rules deploy + Community Library smoke test ⚠
+- Rotate any previously exposed App Check **localhost debug** token in Console ⚠
+- Record and upload demo video ⚠
 - Improve on-device assessment accuracy on real photographs without raising false accepts
 - Optional multi-platform (Android/iOS) after Web/Chrome submission
 

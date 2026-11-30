@@ -77,6 +77,14 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const config = readPublicConfig();
   const baseUrl = (options.baseUrl ?? config.apiBaseUrl).replace(/\/$/, '');
+  if (!baseUrl) {
+    setBackendStatus('offline');
+    throw new ApiClientError(
+      'BACKEND_NOT_CONFIGURED',
+      'Optional Fastify backend is not configured for this build. Core TOT flows use Firebase and on-device storage.',
+      0,
+    );
+  }
   const timeoutMs = options.timeoutMs ?? 8_000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
