@@ -36,13 +36,15 @@ describe('health and status endpoints', () => {
     expect(response.json()).toMatchObject({
       service: 'tot-backend',
       apiVersion: 'v1',
-      skillEndpoints: 'pending',
+      skillEndpoints: 'validate_and_public_reads',
     });
   });
 
-  it('returns 501 for unfinished skill list endpoint', async () => {
+  it('returns bounded public skill list without fabricating entries', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/skills' });
-    expect(response.statusCode).toBe(501);
-    expect(response.json().error.code).toBe('NOT_IMPLEMENTED');
-  });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(Array.isArray(body.items)).toBe(true);
+    expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+  }, 10_000);
 });

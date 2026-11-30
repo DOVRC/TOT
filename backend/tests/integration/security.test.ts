@@ -50,13 +50,113 @@ describe('security boundaries', () => {
     expect([401, 503]).toContain(publish.statusCode);
   });
 
-  it('returns 501 for unfinished public skill list without fabricating data', async () => {
+  it('returns public skill list without fabricating catalog entries', async () => {
     const response = await app.inject({
       method: 'GET',
       url: '/api/v1/skills',
     });
-    expect(response.statusCode).toBe(501);
-    expect(response.json().error?.code || response.json().code).toBeTruthy();
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(Array.isArray(body.items)).toBe(true);
+    expect(body.meta?.authoritativeWritePath).toBe('frontend_firestore_client');
+  }, 10_000);
+
+  it('returns 404 for unknown public skill id without leaking drafts', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/skills/does-not-exist-tot',
+    });
+    expect(response.statusCode).toBe(404);
+  }, 10_000);
+
+  it('validates shareable skill structures and rejects private keys', async () => {
+    const okish = await app.inject({
+      method: 'POST',
+      url: '/api/v1/skills/validate',
+      payload: {
+        skill: {
+          id: 'skill-demo',
+          schemaVersion: 1,
+          contentVersion: 1,
+          title: 'Demo',
+          description: 'A demo skill',
+          category: 'general',
+          difficulty: 'beginner',
+          estimatedDurationMinutes: 10,
+          materials: [],
+          prerequisites: [],
+          authorId: 'author-1',
+          visibility: 'public',
+          publicationStatus: 'draft',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          steps: [
+            {
+              id: 'step-1',
+              order: 0,
+              title: 'Step',
+              instructions: 'Do the thing',
+              correctExamples: [],
+              incorrectExamples: [],
+              acceptanceCriteria: [
+                {
+                  id: 'c1',
+                  description: 'Visible landmark present',
+                  observableEvidence: 'Landmark X is visible',
+                  expertApproved: true,
+                  sourceObservationIds: ['obs-1'],
+                },
+              ],
+              commonMistakes: [],
+              progressiveHints: [],
+            },
+          ],
+        },
+      },
+    });
+    expect(okish.statusCode).toBe(200);
+    expect(okish.json().ok).toBe(true);
+
+    const blocked = await app.inject({
+      method: 'POST',
+      url: '/api/v1/skills/validate',
+      payload: {
+        skill: {
+          id: 'skill-private',
+          schemaVersion: 1,
+          contentVersion: 1,
+          title: 'Private',
+          description: 'Should fail',
+          category: 'general',
+          difficulty: 'beginner',
+          estimatedDurationMinutes: 10,
+          authorId: 'author-1',
+          visibility: 'public',
+          publicationStatus: 'draft',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          localAssetKey: 'secret',
+          steps: [],
+        },
+      },
+    });
+    expect(blocked.statusCode).toBe(200);
+    expect(blocked.json().ok).toBe(false);
+    expect(blocked.json().overall).toBe('FAIL');
+  });
+
+  it('rejects binary image payloads on validate', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/skills/validate',
+      payload: {
+        skill: {
+          id: 'x',
+          imageBase64: 'aaaa',
+        },
+      },
+    });
+    expect(response.statusCode).toBe(400);
   });
 
   it('applies CORS allowlist headers for configured frontend origin', async () => {

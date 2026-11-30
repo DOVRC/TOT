@@ -14,10 +14,11 @@ Browser (Chrome)
         │
         │ versioned HTTPS JSON (optional for local drafts)
         ▼
-Fastify backend
-  ├─ Auth + App Check verification
-  ├─ Skill publication contracts (501 until Phase 4)
-  └─ Firestore via Admin SDK (privileged, explicit authz)
+Fastify backend (optional; frontend works offline without it)
+  ├─ Auth + App Check verification on retired write routes
+  ├─ Public skill reads + POST /api/v1/skills/validate
+  ├─ HTTP skill writes retired (501); authoritative publish = Firestore client
+  └─ Firestore Admin reads re-filter public+published only
 ```
 
 ## Why Firebase AI Logic is in the frontend

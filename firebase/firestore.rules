@@ -54,6 +54,114 @@ service cloud.firestore {
       ]);
     }
 
+    // Nested card allowlist (mirrors frontend FIRESTORE_SKILL_ALLOWED_KEYS).
+    // Firestore cannot exhaustively validate arbitrary nested free-text privacy;
+    // this blocks unexpected top-level card fields and known private keys.
+    function cardKeysAllowed(card) {
+      return card.keys().hasOnly([
+        'id',
+        'schemaVersion',
+        'contentVersion',
+        'title',
+        'description',
+        'category',
+        'difficulty',
+        'estimatedDurationMinutes',
+        'materials',
+        'prerequisites',
+        'learningObjectives',
+        'intendedAudience',
+        'authorId',
+        'visibility',
+        'publicationStatus',
+        'createdAt',
+        'updatedAt',
+        'humanApprovedAt',
+        'remotePublished',
+        'steps'
+      ]);
+    }
+
+    function cardHasNoPrivateKeys(card) {
+      return !card.keys().hasAny([
+        'localAssetKey',
+        'practice_photo',
+        'neverSync',
+        'blob',
+        'dataUrl',
+        'practiceAttempts',
+        'practiceFeedback',
+        'originDraftId',
+        'observations',
+        'reviews',
+        'examples'
+      ]);
+    }
+
+    function validPublicationStatus(status) {
+      return status in ['draft', 'in_review', 'published', 'archived'];
+    }
+
+    function validVisibility(visibility) {
+      return visibility in ['private', 'unlisted', 'public'];
+    }
+
+    function validDifficulty(difficulty) {
+      return difficulty in ['beginner', 'intermediate', 'advanced'];
+    }
+
+    function skillMetaTypesValid() {
+      return request.resource.data.id is string
+        && request.resource.data.title is string
+        && request.resource.data.authorId is string
+        && request.resource.data.contentVersion is int
+        && request.resource.data.contentVersion > 0
+        && validVisibility(request.resource.data.visibility)
+        && validPublicationStatus(request.resource.data.publicationStatus)
+        && (!('schemaVersion' in request.resource.data)
+          || (request.resource.data.schemaVersion is int
+            && request.resource.data.schemaVersion == 1))
+        && (!('difficulty' in request.resource.data)
+          || validDifficulty(request.resource.data.difficulty))
+        && (!('description' in request.resource.data)
+          || request.resource.data.description is string)
+        && (!('category' in request.resource.data)
+          || request.resource.data.category is string);
+    }
+
+    function cardStructureValid(card, skillId, contentVersion) {
+      return card is map
+        && cardKeysAllowed(card)
+        && cardHasNoPrivateKeys(card)
+        && card.id == skillId
+        && card.contentVersion == contentVersion
+        && card.schemaVersion == 1
+        && card.authorId == request.auth.uid
+        && card.publicationStatus == 'published'
+        && validVisibility(card.visibility)
+        && card.title is string
+        && card.description is string
+        && (!('steps' in card) || card.steps is list)
+        && (!('estimatedDurationMinutes' in card)
+          || (card.estimatedDurationMinutes is int && card.estimatedDurationMinutes > 0));
+    }
+
+    function versionEnvelopeValid(skillId, versionId) {
+      return request.resource.data.versionId == versionId
+        && request.resource.data.skillId == skillId
+        && request.resource.data.contentVersion is int
+        && request.resource.data.contentVersion > 0
+        && versionId == ('v' + string(request.resource.data.contentVersion))
+        && request.resource.data.immutable == true
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.card is map
+        && cardStructureValid(
+          request.resource.data.card,
+          skillId,
+          request.resource.data.contentVersion
+        );
+    }
+
     function versionHasNoPrivateKeys() {
       return skillHasNoPrivateKeys()
         && !request.resource.data.keys().hasAny(['practiceAttempts', 'practiceFeedback']);
@@ -102,6 +210,13 @@ service cloud.firestore {
         && resource.data.publicationStatus == 'published';
     }
 
+    // Document size soft bound via string length of title/description (rules cannot weigh bytes precisely).
+    function skillMetaSizeBounded() {
+      return request.resource.data.title.size() <= 160
+        && (!('description' in request.resource.data)
+          || request.resource.data.description.size() <= 4000);
+    }
+
     match /skills/{skillId} {
       // Missing docs: allow signed-in get so clients can check ownership before first publish.
       allow get: if resource == null
@@ -115,6 +230,8 @@ service cloud.firestore {
         && request.resource.data.id == skillId
         && skillHasNoPrivateKeys()
         && skillMetaKeysAllowed()
+        && skillMetaTypesValid()
+        && skillMetaSizeBounded()
         && request.resource.data.keys().hasAll([
           'id', 'title', 'authorId', 'visibility', 'publicationStatus', 'contentVersion'
         ])
@@ -126,6 +243,8 @@ service cloud.firestore {
         && request.resource.data.id == skillId
         && skillHasNoPrivateKeys()
         && skillMetaKeysAllowed()
+        && skillMetaTypesValid()
+        && skillMetaSizeBounded()
         && publishedMetaHasMatchingVersion();
 
       allow delete: if false;
@@ -149,11 +268,9 @@ service cloud.firestore {
           && existsAfter(skillPath(skillId))
           && skillAfter(skillId).authorId == request.auth.uid
           && request.resource.data.authorId == request.auth.uid
-          && request.resource.data.skillId == skillId
-          && request.resource.data.versionId == versionId
-          && request.resource.data.immutable == true
           && versionHasNoPrivateKeys()
-          && versionKeysAllowed();
+          && versionKeysAllowed()
+          && versionEnvelopeValid(skillId, versionId);
 
         allow update, delete: if false;
       }

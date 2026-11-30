@@ -33,7 +33,7 @@ export const statusSchema = z.object({
   environment: z.string(),
   firebaseConfigured: z.boolean(),
   persistenceMode: z.enum(['firestore', 'unconfigured']),
-  skillEndpoints: z.literal('pending'),
+  skillEndpoints: z.enum(['pending', 'validate_and_public_reads']),
   timestamp: z.string(),
 });
 

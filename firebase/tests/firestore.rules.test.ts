@@ -20,6 +20,59 @@ const RULES = readFileSync(resolve(ROOT, '../firestore.rules'), 'utf8');
 
 let testEnv: RulesTestEnvironment;
 
+function validCard(params: {
+  id: string;
+  authorId: string;
+  contentVersion?: number;
+  extra?: Record<string, unknown>;
+}) {
+  const contentVersion = params.contentVersion ?? 1;
+  return {
+    id: params.id,
+    schemaVersion: 1,
+    contentVersion,
+    title: 'Skill',
+    description: 'Description',
+    category: 'general',
+    difficulty: 'beginner',
+    estimatedDurationMinutes: 15,
+    materials: [],
+    prerequisites: [],
+    learningObjectives: [],
+    authorId: params.authorId,
+    visibility: 'public',
+    publicationStatus: 'published',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    remotePublished: true,
+    steps: [],
+    ...(params.extra ?? {}),
+  };
+}
+
+function validVersion(params: {
+  skillId: string;
+  authorId: string;
+  contentVersion?: number;
+  cardExtra?: Record<string, unknown>;
+}) {
+  const contentVersion = params.contentVersion ?? 1;
+  return {
+    versionId: `v${contentVersion}`,
+    skillId: params.skillId,
+    contentVersion,
+    authorId: params.authorId,
+    immutable: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    card: validCard({
+      id: params.skillId,
+      authorId: params.authorId,
+      contentVersion,
+      extra: params.cardExtra,
+    }),
+  };
+}
+
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
@@ -108,24 +161,13 @@ describe('firestore.rules (emulator)', () => {
     });
 
     const userA = testEnv.authenticatedContext('user-a').firestore();
-    await assertSucceeds(
-      setDoc(doc(userA, 'skills/owned/versions/v1'), {
-        versionId: 'v1',
-        skillId: 'owned',
-        authorId: 'user-a',
-        immutable: true,
-        card: { id: 'owned', title: 'Owned' },
-      }),
-    );
+    await assertSucceeds(setDoc(doc(userA, 'skills/owned/versions/v1'), validVersion({ skillId: 'owned', authorId: 'user-a' })));
     await assertFails(
       updateDoc(doc(userA, 'skills/owned/versions/v1'), { card: { title: 'Changed' } }),
     );
     await assertFails(
       setDoc(doc(userA, 'skills/owned/versions/v2'), {
-        versionId: 'v2',
-        skillId: 'owned',
-        authorId: 'user-a',
-        immutable: true,
+        ...validVersion({ skillId: 'owned', authorId: 'user-a', contentVersion: 2 }),
         localAssetKey: 'secret',
       }),
     );
@@ -147,13 +189,7 @@ describe('firestore.rules (emulator)', () => {
         publicationStatus: 'draft',
         contentVersion: 1,
       });
-      await setDoc(doc(db, 'skills/hidden/versions/v1'), {
-        versionId: 'v1',
-        skillId: 'hidden',
-        authorId: 'user-a',
-        immutable: true,
-        card: { id: 'hidden' },
-      });
+      await setDoc(doc(db, 'skills/hidden/versions/v1'), validVersion({ skillId: 'hidden', authorId: 'user-a' }));
     });
 
     const anon = testEnv.unauthenticatedContext().firestore();
@@ -174,13 +210,7 @@ describe('firestore.rules (emulator)', () => {
 
     const userB = testEnv.authenticatedContext('user-b').firestore();
     await assertFails(
-      setDoc(doc(userB, 'skills/owned/versions/v9'), {
-        versionId: 'v9',
-        skillId: 'owned',
-        authorId: 'user-b',
-        immutable: true,
-        card: { id: 'owned' },
-      }),
+      setDoc(doc(userB, 'skills/owned/versions/v9'), validVersion({ skillId: 'owned', authorId: 'user-b', contentVersion: 9 })),
     );
   });
 
@@ -227,15 +257,9 @@ describe('firestore.rules (emulator)', () => {
       visibility: 'public',
       publicationStatus: 'published',
       contentVersion: 1,
+      schemaVersion: 1,
     });
-    batch.set(versionRef, {
-      versionId: 'v1',
-      skillId: 'atomic1',
-      contentVersion: 1,
-      authorId: 'user-a',
-      immutable: true,
-      card: { id: 'atomic1', title: 'Atomic' },
-    });
+    batch.set(versionRef, validVersion({ skillId: 'atomic1', authorId: 'user-a' }));
     await assertSucceeds(batch.commit());
   });
 
@@ -264,13 +288,7 @@ describe('firestore.rules (emulator)', () => {
         publicationStatus: 'published',
         contentVersion: 1,
       });
-      await setDoc(doc(db, 'skills/pub1/versions/v1'), {
-        versionId: 'v1',
-        skillId: 'pub1',
-        authorId: 'user-a',
-        immutable: true,
-        card: { id: 'pub1' },
-      });
+      await setDoc(doc(db, 'skills/pub1/versions/v1'), validVersion({ skillId: 'pub1', authorId: 'user-a' }));
     });
 
     const owner = testEnv.authenticatedContext('user-a').firestore();
@@ -288,5 +306,121 @@ describe('firestore.rules (emulator)', () => {
     const anon = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anon, 'skills/pub1')));
     await assertFails(getDoc(doc(anon, 'skills/pub1/versions/v1')));
+  });
+
+  it('rejects unexpected nested card properties (nested allowlist gap closed)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'skills/nested'), {
+        id: 'nested',
+        title: 'Nested',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+      });
+    });
+
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(
+      setDoc(doc(userA, 'skills/nested/versions/v1'), {
+        ...validVersion({ skillId: 'nested', authorId: 'user-a' }),
+        card: {
+          ...validCard({ id: 'nested', authorId: 'user-a' }),
+          unexpectedPrivateField: 'private content',
+        },
+      }),
+    );
+  });
+
+  it('rejects nested card localAssetKey and mismatched version identifiers', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'skills/nested2'), {
+        id: 'nested2',
+        title: 'Nested2',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+      });
+    });
+
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(
+      setDoc(doc(userA, 'skills/nested2/versions/v1'), {
+        ...validVersion({ skillId: 'nested2', authorId: 'user-a' }),
+        card: {
+          ...validCard({ id: 'nested2', authorId: 'user-a' }),
+          localAssetKey: 'private-photo',
+        },
+      }),
+    );
+
+    await assertFails(
+      setDoc(doc(userA, 'skills/nested2/versions/v1'), {
+        ...validVersion({ skillId: 'nested2', authorId: 'user-a', contentVersion: 2 }),
+        versionId: 'v1',
+      }),
+    );
+  });
+
+  it('rejects invalid contentVersion / schemaVersion / publicationStatus on meta', async () => {
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    const skillRef = doc(userA, 'skills/badmeta');
+    const versionRef = doc(userA, 'skills/badmeta/versions/v1');
+
+    const batchBadStatus = writeBatch(userA);
+    batchBadStatus.set(skillRef, {
+      id: 'badmeta',
+      title: 'Bad',
+      authorId: 'user-a',
+      visibility: 'public',
+      publicationStatus: 'live',
+      contentVersion: 1,
+    });
+    batchBadStatus.set(versionRef, validVersion({ skillId: 'badmeta', authorId: 'user-a' }));
+    await assertFails(batchBadStatus.commit());
+
+    const batchBadSchema = writeBatch(userA);
+    batchBadSchema.set(doc(userA, 'skills/badmeta2'), {
+      id: 'badmeta2',
+      title: 'Bad',
+      authorId: 'user-a',
+      visibility: 'public',
+      publicationStatus: 'published',
+      contentVersion: 1,
+      schemaVersion: 99,
+    });
+    batchBadSchema.set(
+      doc(userA, 'skills/badmeta2/versions/v1'),
+      validVersion({ skillId: 'badmeta2', authorId: 'user-a' }),
+    );
+    await assertFails(batchBadSchema.commit());
+  });
+
+  it('rejects card author / contentVersion mismatch against version envelope', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'skills/mismatch'), {
+        id: 'mismatch',
+        title: 'Mismatch',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+      });
+    });
+
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(
+      setDoc(doc(userA, 'skills/mismatch/versions/v1'), {
+        ...validVersion({ skillId: 'mismatch', authorId: 'user-a' }),
+        card: validCard({ id: 'mismatch', authorId: 'user-a', contentVersion: 2 }),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(userA, 'skills/mismatch/versions/v1'), {
+        ...validVersion({ skillId: 'mismatch', authorId: 'user-a' }),
+        card: validCard({ id: 'other-skill', authorId: 'user-a' }),
+      }),
+    );
   });
 });

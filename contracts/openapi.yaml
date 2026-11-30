@@ -51,21 +51,52 @@ paths:
   /api/v1/skills:
     get:
       operationId: listSkills
-      summary: List public skills
+      summary: List public published skills
       description: >
-        Intentionally returns 501. Authoritative public discovery is the frontend Firestore
-        Community Library (`listPublishedSkillsFromFirestore`). This HTTP route is retained
-        for contract compatibility and is classified redundant.
+        Bounded public catalog read. Returns only visibility=public and
+        publicationStatus=published summaries. When Firebase Admin is unavailable,
+        returns an empty list with meta.persistenceAvailable=false.
+        Authoritative Community Library discovery remains the frontend Firestore client.
+        Frontend does not require this server to be online.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
       responses:
-        '501':
-          description: Not implemented
+        '200':
+          description: Public skill summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor, meta]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicSkillSummary'
+                  nextCursor:
+                    type: string
+                    nullable: true
+                  meta:
+                    type: object
+        '400':
+          description: Invalid query
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
     post:
       operationId: createSkill
-      summary: Create a skill draft
+      summary: Create a skill draft (retired)
       description: >
         Intentionally returns 501 after Auth/App Check. Authoritative draft path is local Dexie;
         remote metadata uses frontend Firestore client writes.
@@ -74,7 +105,7 @@ paths:
           appCheck: []
       responses:
         '501':
-          description: Not implemented
+          description: Retired write path
           content:
             application/json:
               schema:
@@ -85,22 +116,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/skills/validate:
+    post:
+      operationId: validateSkill
+      summary: Validate a shareable Skill Card structure
+      description: >
+        Independent structural validation (schema, uniqueness, privacy keys, evidence requirements).
+        Does not persist data. Rejects binary/image payloads. Does not certify real-world correctness.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skill]
+              properties:
+                skill:
+                  type: object
+                  description: Shareable Skill Card JSON (no private photos)
+                forPublication:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Validation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillValidationResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/v1/skills/{id}:
     get:
       operationId: getSkill
-      summary: Get skill by id
+      summary: Get public published skill by id
       parameters:
         - $ref: '#/components/parameters/SkillId'
       responses:
-        '501':
-          description: Not implemented
+        '200':
+          description: Public skill summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [skill]
+                properties:
+                  skill:
+                    $ref: '#/components/schemas/PublicSkillSummary'
+        '404':
+          description: Not found or not public
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
     patch:
       operationId: patchSkill
-      summary: Patch skill metadata
+      summary: Patch skill metadata (retired)
       parameters:
         - $ref: '#/components/parameters/SkillId'
       security:
@@ -108,7 +183,7 @@ paths:
           appCheck: []
       responses:
         '501':
-          description: Not implemented
+          description: Retired write path
           content:
             application/json:
               schema:
@@ -116,7 +191,7 @@ paths:
   /api/v1/skills/{id}/publish:
     post:
       operationId: publishSkill
-      summary: Publish a skill version
+      summary: Publish a skill version (retired)
       description: >
         Intentionally returns 501. Authoritative publish path is frontend
         `publishSkillToFirestore` plus Firestore security rules (not Admin HTTP).
@@ -127,7 +202,7 @@ paths:
           appCheck: []
       responses:
         '501':
-          description: Not implemented (redundant vs Firestore client)
+          description: Retired write path (authoritative: Firestore client)
           content:
             application/json:
               schema:
@@ -135,12 +210,26 @@ paths:
   /api/v1/skills/{id}/versions:
     get:
       operationId: listSkillVersions
-      summary: List skill versions
+      summary: List public skill version summaries
       parameters:
         - $ref: '#/components/parameters/SkillId'
       responses:
-        '501':
-          description: Not implemented
+        '200':
+          description: Version summaries for a public published skill
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [skillId, versions]
+                properties:
+                  skillId:
+                    type: string
+                  versions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicSkillVersionSummary'
+        '404':
+          description: Not found or not public
           content:
             application/json:
               schema:
@@ -213,10 +302,49 @@ components:
         persistenceMode:
           enum: [firestore, unconfigured]
         skillEndpoints:
-          const: pending
+          enum: [pending, validate_and_public_reads]
         timestamp:
           type: string
           format: date-time
+    PublicSkillSummary:
+      type: object
+      required:
+        [id, title, visibility, publicationStatus, authorId, contentVersion]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string }
+        difficulty: { enum: [beginner, intermediate, advanced] }
+        visibility: { const: public }
+        publicationStatus: { const: published }
+        authorId: { type: string }
+        contentVersion: { type: integer, minimum: 1 }
+        schemaVersion: { type: integer }
+        updatedAt: { type: string }
+        createdAt: { type: string }
+    PublicSkillVersionSummary:
+      type: object
+      required: [versionId, skillId, contentVersion, authorId, immutable]
+      properties:
+        versionId: { type: string }
+        skillId: { type: string }
+        contentVersion: { type: integer, minimum: 1 }
+        authorId: { type: string }
+        immutable: { const: true }
+        createdAt: { type: string }
+    SkillValidationResponse:
+      type: object
+      required: [overall, ok, checks, disclaimer]
+      properties:
+        overall:
+          enum: [PASS, WARNING, FAIL, NOT_VERIFIED]
+        ok: { type: boolean }
+        hardFailures: { type: array }
+        warnings: { type: array }
+        checks: { type: array }
+        disclaimer: { type: string }
+        authoritativePublishPath: { type: string }
     ApiError:
       type: object
       required: [error]

@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (Production Firebase Hosting deploy verified)
+Last updated: 2026-11-30 (COMPETITIVE_004 — backend validate/public reads + nested Firestore rules local)
 
 ## Live application
 
@@ -91,13 +91,17 @@ Last updated: 2026-11-30 (Production Firebase Hosting deploy verified)
 
 #### Backend
 
-- test: **10 passed**
-- Skill HTTP routes remain explicit **501**
+- test: **16 passed** (validate API + public reads + security)
+- typecheck: pass
+- Implemented: `GET /api/v1/skills`, `GET /api/v1/skills/:id`, `GET /api/v1/skills/:id/versions`, `POST /api/v1/skills/validate`
+- Retired writes still **501** after Auth/App Check (`POST/PATCH/publish`)
+- Frontend remains independent of Fastify
 
 #### Firestore rules
 
-- emulator: **12 passed**
-- production rules/indexes: previously deployed to `tot-ai-44de9`
+- emulator (local branch): **16 passed** including nested card allowlist adversarial cases
+- **NOT deployed to production yet** — awaiting supervisor release review after COMPETITIVE_004
+- production rules/indexes: previously deployed baseline still live on `tot-ai-44de9`
 
 ## Remaining manual actions
 

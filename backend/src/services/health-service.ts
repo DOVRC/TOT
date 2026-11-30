@@ -59,7 +59,7 @@ export function getStatus(): StatusResponse {
     environment: env.NODE_ENV,
     firebaseConfigured: firebaseAdmin === 'ok',
     persistenceMode: firebaseAdmin === 'ok' ? 'firestore' : 'unconfigured',
-    skillEndpoints: 'pending',
+    skillEndpoints: 'validate_and_public_reads',
     timestamp: new Date().toISOString(),
   };
 }
