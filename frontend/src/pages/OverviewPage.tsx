@@ -52,11 +52,24 @@ export function OverviewPage() {
       <section className="panel rounded-2xl p-6">
         <h2 className="font-display text-2xl">Current product scope</h2>
         <ul className="mt-4 grid gap-2 text-sm muted md:grid-cols-2">
-          <li>Phase 0–1 foundation and hybrid diagnostics</li>
-          <li>Master Studio end-to-end local creation</li>
-          <li>Local Skill Library and Apprentice viewer</li>
-          <li>Backend remains optional for private drafts</li>
+          <li>Master Studio local capture and on-device analysis</li>
+          <li>Apprentice practice + Ask TOT (public text clarification)</li>
+          <li>My Library (local) and Community Library (Firestore discovery)</li>
+          <li>Backend optional — private drafts and practice work offline</li>
+          <li>Cloud Skill Card synthesis blocked until App Check is fixed</li>
+          <li>Remote publish needs Auth + authorized rules deploy</li>
         </ul>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          <Link to="/library" className="underline-offset-2 hover:underline">
+            My Library
+          </Link>
+          <Link to="/community" className="underline-offset-2 hover:underline">
+            Community
+          </Link>
+          <Link to="/apprentice" className="underline-offset-2 hover:underline">
+            Apprentice Mode
+          </Link>
+        </div>
       </section>
     </div>
   );

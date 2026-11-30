@@ -52,7 +52,10 @@ paths:
     get:
       operationId: listSkills
       summary: List public skills
-      description: Pending implementation. Returns 501 until Phase 4.
+      description: >
+        Intentionally returns 501. Authoritative public discovery is the frontend Firestore
+        Community Library (`listPublishedSkillsFromFirestore`). This HTTP route is retained
+        for contract compatibility and is classified redundant.
       responses:
         '501':
           description: Not implemented
@@ -63,7 +66,9 @@ paths:
     post:
       operationId: createSkill
       summary: Create a skill draft
-      description: Pending implementation. Requires Firebase Auth + App Check.
+      description: >
+        Intentionally returns 501 after Auth/App Check. Authoritative draft path is local Dexie;
+        remote metadata uses frontend Firestore client writes.
       security:
         - bearerAuth: []
           appCheck: []
@@ -112,6 +117,9 @@ paths:
     post:
       operationId: publishSkill
       summary: Publish a skill version
+      description: >
+        Intentionally returns 501. Authoritative publish path is frontend
+        `publishSkillToFirestore` plus Firestore security rules (not Admin HTTP).
       parameters:
         - $ref: '#/components/parameters/SkillId'
       security:
@@ -119,7 +127,7 @@ paths:
           appCheck: []
       responses:
         '501':
-          description: Not implemented
+          description: Not implemented (redundant vs Firestore client)
           content:
             application/json:
               schema:

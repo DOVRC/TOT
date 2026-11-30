@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_008 integration / security / product audit)
+Last updated: 2026-11-30 (ITERATION_009 security closure / Ask TOT / demo readiness)
 
 ## Firebase project
 
@@ -94,26 +94,37 @@ Evidence labels required by supervisor:
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (ITERATION_008)
+## Quality checks (ITERATION_009)
 
 ### Frontend
 
-- lint: pending this pass (typecheck/tests run)
 - typecheck: pass
-- test: **50 passed** / 16 files
-- Community Library route `/community` added
+- test: **54 passed** / 17 files (includes Ask TOT privacy unit tests)
+- Community Library `/community` + Apprentice **Ask TOT** panel
 
 ### Backend
 
-- typecheck: pass
-- test: **10 passed** / 3 files (expanded auth/401 + 501 assertions)
-- Skill HTTP routes remain explicit **501**; classified as **redundant** vs Firestore client path
+- lint/typecheck/build: pass
+- test: **10 passed** / 3 files
+- Skill HTTP routes remain explicit **501** (OpenAPI notes authoritative Firestore client path)
 
 ### Firestore rules (local emulator only)
 
-- `firebase emulators:exec --only firestore "npm --prefix firebase test"` → **5 passed**
-- Validates local `firebase/firestore.rules` file only — **not** production-deployed rules
-- Do **not** report cloud rules as verified until authorized deploy + post-deploy check
+- `firebase emulators:exec --only firestore "npm --prefix firebase test"` → **7 passed**
+- Extra cases: unpublished version anonymous deny; cross-user version create deny
+- Still **not** production-deployed rules
+
+## Inference privacy inventory (ITERATION_009 Task B)
+
+| Operation | Classification | Mode | Cloud fallback |
+| --- | --- | --- | --- |
+| `master.private_example_analysis` | PRIVATE_LOCAL_ONLY | ONLY_ON_DEVICE | Forbidden |
+| `master.contrastive_observation_compare` | PRIVATE_LOCAL_ONLY | ONLY_ON_DEVICE | Forbidden |
+| `master.skill_card_cloud_synthesis` | APPROVED_FOR_CLOUD | ONLY_IN_CLOUD | N/A (explicit consent); **runtime BLOCKED** App Check 403 |
+| `apprentice.private_criterion_assessment` | PRIVATE_LOCAL_ONLY | ONLY_ON_DEVICE | Forbidden |
+| `apprentice.public_skill_explanation` (Ask TOT) | PUBLIC | PREFER_ON_DEVICE | Permitted in policy for public text only; **cloud path NOT runtime-verified** |
+
+Client allowlist + consent binding ≠ server enforcement. Rules emulator covers ownership/immutability/private keys; atomic meta+version publication and allowlist-of-all-fields are **not** fully expressible in rules alone.
 
 ## Git / secrets
 

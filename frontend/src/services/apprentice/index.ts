@@ -21,3 +21,10 @@ export {
   buildEvidenceFirstPrompt,
   type NormalizedCriterionRow,
 } from './evidence';
+export {
+  APPRENTICE_PUBLIC_SKILL_EXPLANATION,
+  buildPublicExplanationContext,
+  explainPublicSkillCard,
+  skillExplanationSchema,
+  type SkillExplanation,
+} from './explain';

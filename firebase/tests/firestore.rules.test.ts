@@ -135,4 +135,52 @@ describe('firestore.rules (emulator)', () => {
     const userA = testEnv.authenticatedContext('user-a').firestore();
     await assertFails(setDoc(doc(userA, 'secrets/x'), { value: 1 }));
   });
+
+  it('denies anonymous reads of versions when skill is unpublished', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'skills/hidden'), {
+        id: 'hidden',
+        title: 'Hidden',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'draft',
+        contentVersion: 1,
+      });
+      await setDoc(doc(db, 'skills/hidden/versions/v1'), {
+        versionId: 'v1',
+        skillId: 'hidden',
+        authorId: 'user-a',
+        immutable: true,
+        card: { id: 'hidden' },
+      });
+    });
+
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, 'skills/hidden/versions/v1')));
+  });
+
+  it('denies cross-user version creation', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'skills/owned'), {
+        id: 'owned',
+        title: 'Owned',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
+      });
+    });
+
+    const userB = testEnv.authenticatedContext('user-b').firestore();
+    await assertFails(
+      setDoc(doc(userB, 'skills/owned/versions/v9'), {
+        versionId: 'v9',
+        skillId: 'owned',
+        authorId: 'user-b',
+        immutable: true,
+        card: { id: 'owned' },
+      }),
+    );
+  });
 });

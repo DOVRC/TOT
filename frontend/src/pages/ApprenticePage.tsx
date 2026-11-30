@@ -13,19 +13,23 @@ import { InferenceMeta } from '../features/master-studio/InferenceMeta';
 import {
   compareAttempts,
   deletePracticePhotograph,
+  explainPublicSkillCard,
   listAttemptHistory,
   recordManualPracticeAssessment,
   runPrivateCriterionAssessment,
   storePracticePhotograph,
   type AttemptComparison,
   type AttemptHistoryEntry,
+  type SkillExplanation,
 } from '../services/apprentice';
 import { detectLocalModelAvailability } from '../services/inference/capability';
+import { formatInferenceUserError } from '../services/inference/app-check-errors';
 import {
   getSkillById,
   listDownloadedSkills,
   upsertDownloadedSkill,
 } from '../services/persistence/db';
+import type { InferenceSource } from '../domain/schemas';
 
 type ManualMarks = Record<string, CriterionAssessmentStatus>;
 
@@ -45,6 +49,12 @@ export function ApprenticePage() {
   const [manualMode, setManualMode] = useState(false);
   const [manualMarks, setManualMarks] = useState<ManualMarks>({});
   const [lastPhotoKey, setLastPhotoKey] = useState<string | null>(null);
+  const [askQuestion, setAskQuestion] = useState('Why does this step matter?');
+  const [askBusy, setAskBusy] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
+  const [askResult, setAskResult] = useState<SkillExplanation | null>(null);
+  const [askSource, setAskSource] = useState<InferenceSource | null>(null);
+  const [askLatency, setAskLatency] = useState<number | null>(null);
 
   async function refreshHistory(nextSkill: Skill, nextStepId: string) {
     const entries = await listAttemptHistory(nextSkill.id, nextStepId);
@@ -167,10 +177,10 @@ export function ApprenticePage() {
         <p className="text-xs uppercase tracking-[0.22em] text-[var(--gold)]">Apprentice Mode</p>
         <h1 className="font-display mt-2 text-4xl">{title}</h1>
         <p className="mt-3 muted max-w-2xl">
-          Practice privately with on-device photographs. Assessment uses{' '}
-          <code>apprentice.private_criterion_assessment</code> with{' '}
-          <strong>ONLY_ON_DEVICE</strong> — no cloud fallback. Fixture Skill Cards are labeled and
-          are not cloud-synthesized Gemini outputs.
+          Practice privately with on-device photographs. Visual assessment stays{' '}
+          <strong>ONLY_ON_DEVICE</strong> with no cloud fallback. Ask TOT can clarify approved Skill
+          Card text using <strong>PREFER_ON_DEVICE</strong> on public fields only. On-device judgments
+          are assistive — not a certified accuracy guarantee.
         </p>
       </header>
 
@@ -213,6 +223,78 @@ export function ApprenticePage() {
             if (step) void refreshHistory(skill, step.id);
           }}
         />
+      </section>
+
+      <section className="panel space-y-4 rounded-2xl p-6">
+        <h2 className="font-display text-3xl">Ask TOT</h2>
+        <p className="text-sm muted">
+          Clarify expert-approved Skill Card text (why a step matters, simplify an instruction, or
+          explain a criterion). Uses public fields only — never practice photos or attempt history.
+          Operation <code>apprentice.public_skill_explanation</code> · mode{' '}
+          <code>PREFER_ON_DEVICE</code>. Cloud fallback is not claimed until runtime-verified.
+        </p>
+        <textarea
+          className="w-full rounded-xl border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-white/70 px-3 py-2 text-sm"
+          rows={3}
+          value={askQuestion}
+          onChange={(e) => setAskQuestion(e.target.value)}
+          aria-label="Ask TOT question"
+        />
+        <button
+          type="button"
+          className="btn-secondary text-sm"
+          disabled={askBusy}
+          onClick={() => {
+            void (async () => {
+              setAskBusy(true);
+              setAskError(null);
+              setAskResult(null);
+              setAskSource(null);
+              setAskLatency(null);
+              try {
+                const { explanation, meta } = await explainPublicSkillCard({
+                  skill,
+                  question: askQuestion,
+                  focus: activeStep?.title,
+                });
+                setAskResult(explanation);
+                setAskSource(meta.actualSource);
+                setAskLatency(meta.latencyMs);
+              } catch (err) {
+                setAskError(formatInferenceUserError(err));
+              } finally {
+                setAskBusy(false);
+              }
+            })();
+          }}
+        >
+          {askBusy ? (
+            <span className="inline-flex items-center gap-2">
+              <LoaderCircle className="animate-spin" size={16} /> Asking…
+            </span>
+          ) : (
+            'Ask about this Skill Card'
+          )}
+        </button>
+        {askError ? <p className="text-sm text-red-800">{askError}</p> : null}
+        {askResult ? (
+          <div className="space-y-2 rounded-xl bg-[var(--surface)] p-4 text-sm">
+            <p>{askResult.explanation}</p>
+            {askResult.caveats.length > 0 ? (
+              <ul className="list-disc pl-5 muted">
+                {askResult.caveats.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            ) : null}
+            <InferenceMeta
+              requestedMode="PREFER_ON_DEVICE"
+              actualSource={askSource ?? 'UNKNOWN'}
+              latencyMs={askLatency ?? undefined}
+              classification="PUBLIC"
+            />
+          </div>
+        ) : null}
       </section>
 
       {activeStep ? (
