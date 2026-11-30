@@ -128,27 +128,12 @@ export async function publishSkillToFirestore(params: {
   };
   assertNoPrivatePayload(versionPayload);
 
-  // Rules require the skill parent to exist before version create (get() sees
-  // pre-batch state). First publish: write meta, then version. Later publishes:
-  // batch meta update + new immutable version together.
-  if (!existing.exists()) {
-    await setDoc(skillRef, meta);
-    try {
-      await setDoc(versionRef, versionPayload);
-    } catch (err) {
-      await setDoc(
-        skillRef,
-        { ...meta, publicationStatus: 'draft', updatedAt: new Date().toISOString() },
-        { merge: true },
-      );
-      throw err;
-    }
-  } else {
-    const batch = writeBatch(db);
-    batch.set(skillRef, meta, { merge: true });
-    batch.set(versionRef, versionPayload);
-    await batch.commit();
-  }
+  // Atomic meta + immutable version via writeBatch. Rules use getAfter/existsAfter
+  // so first publish and subsequent versions both succeed as one batch.
+  const batch = writeBatch(db);
+  batch.set(skillRef, meta, { merge: existing.exists() });
+  batch.set(versionRef, versionPayload);
+  await batch.commit();
 
   // Owner profile stub (no private practice data).
   await setDoc(

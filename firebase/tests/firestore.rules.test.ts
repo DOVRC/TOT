@@ -11,7 +11,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 const PROJECT_ID = 'tot-ai-44de9';
@@ -206,6 +206,44 @@ describe('firestore.rules (emulator)', () => {
         publicationStatus: 'published',
         contentVersion: 1,
         unexpectedClientField: true,
+      }),
+    );
+  });
+
+  it('allows atomic first publish batch via getAfter ownership checks', async () => {
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    const skillRef = doc(userA, 'skills/atomic1');
+    const versionRef = doc(userA, 'skills/atomic1/versions/v1');
+    const batch = writeBatch(userA);
+    batch.set(skillRef, {
+      id: 'atomic1',
+      title: 'Atomic',
+      authorId: 'user-a',
+      visibility: 'public',
+      publicationStatus: 'published',
+      contentVersion: 1,
+    });
+    batch.set(versionRef, {
+      versionId: 'v1',
+      skillId: 'atomic1',
+      contentVersion: 1,
+      authorId: 'user-a',
+      immutable: true,
+      card: { id: 'atomic1', title: 'Atomic' },
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('rejects published meta without matching version in the same batch', async () => {
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(
+      setDoc(doc(userA, 'skills/orphan'), {
+        id: 'orphan',
+        title: 'Orphan',
+        authorId: 'user-a',
+        visibility: 'public',
+        publicationStatus: 'published',
+        contentVersion: 1,
       }),
     );
   });

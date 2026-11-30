@@ -59,8 +59,42 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(['practiceAttempts', 'practiceFeedback']);
     }
 
+    function skillPath(skillId) {
+      return /databases/$(database)/documents/skills/$(skillId);
+    }
+
+    function versionPath(skillId, versionId) {
+      return /databases/$(database)/documents/skills/$(skillId)/versions/$(versionId);
+    }
+
     function skillDoc(skillId) {
-      return get(/databases/$(database)/documents/skills/$(skillId)).data;
+      return get(skillPath(skillId)).data;
+    }
+
+    function skillAfter(skillId) {
+      return getAfter(skillPath(skillId)).data;
+    }
+
+    function versionAfter(skillId, versionId) {
+      return getAfter(versionPath(skillId, versionId)).data;
+    }
+
+    function currentVersionId(contentVersion) {
+      return 'v' + string(contentVersion);
+    }
+
+    function publishedMetaHasMatchingVersion() {
+      return request.resource.data.publicationStatus != 'published'
+        || (
+          existsAfter(versionPath(request.resource.data.id, currentVersionId(request.resource.data.contentVersion)))
+          && versionAfter(request.resource.data.id, currentVersionId(request.resource.data.contentVersion)).authorId
+            == request.auth.uid
+          && versionAfter(request.resource.data.id, currentVersionId(request.resource.data.contentVersion)).skillId
+            == request.resource.data.id
+          && versionAfter(request.resource.data.id, currentVersionId(request.resource.data.contentVersion)).contentVersion
+            == request.resource.data.contentVersion
+          && versionAfter(request.resource.data.id, currentVersionId(request.resource.data.contentVersion)).immutable == true
+        );
     }
 
     function isPublicPublishedSkill() {
@@ -68,8 +102,6 @@ service cloud.firestore {
         && resource.data.publicationStatus == 'published';
     }
 
-    // Public read of published metadata. Owners may create/update their own skills.
-    // Private photographs / practice blobs must never appear in documents.
     match /skills/{skillId} {
       allow read: if isPublicPublishedSkill()
         || (isSignedIn() && resource.data.authorId == request.auth.uid);
@@ -81,14 +113,16 @@ service cloud.firestore {
         && skillMetaKeysAllowed()
         && request.resource.data.keys().hasAll([
           'id', 'title', 'authorId', 'visibility', 'publicationStatus', 'contentVersion'
-        ]);
+        ])
+        && publishedMetaHasMatchingVersion();
 
       allow update: if isSignedIn()
         && resource.data.authorId == request.auth.uid
         && request.resource.data.authorId == resource.data.authorId
         && request.resource.data.id == skillId
         && skillHasNoPrivateKeys()
-        && skillMetaKeysAllowed();
+        && skillMetaKeysAllowed()
+        && publishedMetaHasMatchingVersion();
 
       allow delete: if false;
 
@@ -97,11 +131,11 @@ service cloud.firestore {
           && skillDoc(skillId).publicationStatus == 'published'
           || (isSignedIn() && skillDoc(skillId).authorId == request.auth.uid);
 
-        // Immutable: create once; never update/overwrite.
-        // Parent skill must already exist and be owned (first publish: create meta, then version).
+        // Immutable create. Parent ownership validated via getAfter so first
+        // publish can create skill meta + version in one batch.
         allow create: if isSignedIn()
-          && exists(/databases/$(database)/documents/skills/$(skillId))
-          && skillDoc(skillId).authorId == request.auth.uid
+          && existsAfter(skillPath(skillId))
+          && skillAfter(skillId).authorId == request.auth.uid
           && request.resource.data.authorId == request.auth.uid
           && request.resource.data.skillId == skillId
           && request.resource.data.versionId == versionId
