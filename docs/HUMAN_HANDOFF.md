@@ -2,16 +2,19 @@
 
 **Live app:** https://tot-ai-44de9.web.app  
 **GitHub:** https://github.com/DOVRC/TOT  
-**Production commit:** `f556b5c` on `main` (competitive release deployed)  
+**Production Hosting:** competitive release (passport accuracy hotfix live; unregister PWA SW once if Overview/Passport looks stale)  
+**Firestore rules:** nested-card allowlist **deployed** 2026-11-30 after emulator 16/16  
 **Rollback Hosting target if needed:** prior release `1267e0b`  
-**Devpost thumbnail draft:** `docs/submission/assets/tot-devpost-thumbnail.jpg` (resize to 1500×1000 if required)
+**Devpost cover:** `TOT_SUBMISSION_READY/01_THUMBNAIL/TOT-COVER.png` (1500×1000 PNG) and `docs/submission/assets/TOT-COVER.png`  
+**Screenshots:** `TOT_SUBMISSION_READY/02_SCREENSHOTS/` + `docs/submission/assets/screenshots/`
 
 ## What is ready for you
 
 1. Record ≤3 min English demo — follow `docs/submission/VIDEO_SCRIPT.md` + `DEMO_RUNBOOK.md`.
 2. Upload to YouTube; paste URL into Devpost.
 3. Paste story from `docs/submission/DEVPOST.md`.
-4. Submit Devpost before 2026-11-30 17:00 America/Bogota.
+4. Use cover `TOT-COVER.png` and gallery screenshots from `TOT_SUBMISSION_READY/`.
+5. Submit Devpost before 2026-11-30 17:00 America/Bogota.
 
 ## Engineering status (agent)
 
@@ -19,25 +22,16 @@
 | --- | --- |
 | Hybrid diagnostics A/B/C on production Chrome | PASSED (IN_CLOUD + ON_DEVICE) |
 | Validation / integrity / Quality Gate | Implemented + unit tested |
-| Evidence Passport | Skill viewer + Community Library (public surface) |
+| Evidence Passport | Distinguishes recalculated vs recorded digest; author vs expert |
 | Adaptive learning + guided capture | Implemented locally (IndexedDB) |
 | Fastify validate + public reads | Implemented; Admin catalog may 503 without ADC |
-| Firestore nested-card rules | Emulator 16/16; **not deployed** until supervisor OK |
+| Firestore nested-card rules | Emulator 16/16; **deployed to production** |
 | App Check debug token | Revoked — do not recreate |
+| Nano-less PREFER_ON_DEVICE cloud fallback | LIMITED (not fully verified in Nano-less profile) |
 
-## Local preview of feature branch
+## Demo tip
 
-```bat
-cd frontend
-npm run build
-npx vite preview --host 127.0.0.1 --port 4173
-```
-
-## Release (only after supervisor approval)
-
-1. Merge `feature/final-competitive-release` → `main`
-2. Deploy Hosting: `firebase deploy --only hosting` (authorized)
-3. Optionally deploy rules after reviewing `docs/FIRESTORE_RULES_REVIEW.md`
+If production still shows old Passport wording (“Content hash available”), unregister the service worker once (DevTools → Application → Service Workers → Unregister) and hard-reload.
 
 ## Do not
 

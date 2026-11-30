@@ -57,7 +57,8 @@ describe('Skill Card integrity and quality gate', () => {
 
   it('builds a quality report with integrity PASS for fixture card', async () => {
     const report = await buildSkillQualityReport(cloneFixture());
-    expect(report.integrity.status).toBe('PASS');
+    expect(report.integrity.status).toBe('NOT_VERIFIED');
+    expect(report.integrity.detail).toMatch(/recalculated/i);
     expect(report.integrity.record?.contentHash).toBeTruthy();
     expect(report.disclaimer).toMatch(/does not certify/i);
   });

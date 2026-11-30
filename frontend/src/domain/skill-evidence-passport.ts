@@ -18,6 +18,11 @@ export type EvidencePassport = {
     label: string;
     detail: string;
   };
+  expertValidation: {
+    status: PassportFieldStatus;
+    label: string;
+    detail: string;
+  };
   contentIntegrity: {
     status: PassportFieldStatus;
     label: string;
@@ -115,9 +120,9 @@ export async function buildEvidencePassport(
 
   const reviewStatus = skill.humanApprovedAt
     ? {
-        status: 'verified' as const,
-        label: 'Author-reviewed',
-        detail: `humanApprovedAt ${skill.humanApprovedAt}. Author approval ≠ independent domain-expert accreditation.`,
+        status: 'present' as const,
+        label: 'Author-reported approval',
+        detail: `humanApprovedAt ${skill.humanApprovedAt}. Author-reported review only — not independently verified expert approval or accreditation.`,
       }
     : {
         status: 'missing' as const,
@@ -125,12 +130,21 @@ export async function buildEvidencePassport(
         detail: 'No humanApprovedAt. Treat as unreviewed for publication purposes.',
       };
 
+  const expertValidation = {
+    status: 'not_applicable' as const,
+    label: 'Independent expert validation not recorded',
+    detail:
+      'TOT does not claim domain-expert accreditation. Synthetic QA operator approval is never shown as independent expert validation.',
+  };
+
   const integrityRecord = options?.integrity ?? qualityReport.integrity.record;
+  const recordedDigestVerified =
+    Boolean(options?.integrity) && qualityReport.integrity.status === 'PASS';
   const contentIntegrity =
-    qualityReport.integrity.status === 'PASS' && integrityRecord
+    recordedDigestVerified && integrityRecord
       ? {
           status: 'verified' as const,
-          label: 'Content hash available',
+          label: 'Recorded integrity digest verified',
           detail: qualityReport.integrity.detail,
           contentHashPreview: `${integrityRecord.contentHash.slice(0, 16)}…`,
           algorithm: integrityRecord.algorithm,
@@ -141,11 +155,20 @@ export async function buildEvidencePassport(
             label: 'Integrity verification failed',
             detail: qualityReport.integrity.detail,
           }
-        : {
-            status: 'missing' as const,
-            label: 'Integrity not verified',
-            detail: qualityReport.integrity.detail,
-          };
+        : integrityRecord
+          ? {
+              status: 'present' as const,
+              label: 'Digest recalculated from current content',
+              detail:
+                'Local SHA-256 of the loaded Skill Card. Not proof that remotely downloaded content matches an original author artifact; not a digital signature.',
+              contentHashPreview: `${integrityRecord.contentHash.slice(0, 16)}…`,
+              algorithm: integrityRecord.algorithm,
+            }
+          : {
+              status: 'missing' as const,
+              label: 'Original integrity metadata missing',
+              detail: qualityReport.integrity.detail,
+            };
 
   const approvedEvidenceRefs =
     total === 0
@@ -236,6 +259,7 @@ export async function buildEvidencePassport(
     schemaVersion: skill.schemaVersion,
     generationOrigin,
     reviewStatus,
+    expertValidation,
     contentIntegrity,
     approvedEvidenceRefs,
     inferenceProvenance,

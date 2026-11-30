@@ -74,8 +74,9 @@ export async function buildSkillQualityReport(
     }
   } else {
     record = await computeSkillIntegrity(skill, { hashedAt: generatedAt });
-    integrityStatus = 'PASS';
-    integrityDetail = `SHA-256 content hash computed (${record.contentHash.slice(0, 12)}…). Not a digital signature.`;
+    // Recalculated digest only — no recorded artifact to compare against.
+    integrityStatus = 'NOT_VERIFIED';
+    integrityDetail = `SHA-256 digest recalculated from current content (${record.contentHash.slice(0, 12)}…). Not proof of remote/original match; not a digital signature.`;
   }
 
   const integrityCheck: SkillCheckResult = {

@@ -12,7 +12,10 @@ describe('Evidence Passport', () => {
     });
     expect(passport.skillId).toBe(precisionDiagonalFoldSkillFixture.id);
     expect(passport.generationOrigin.label).toMatch(/fixture/i);
-    expect(passport.contentIntegrity.status).toBe('verified');
+    expect(passport.contentIntegrity.status).toBe('present');
+    expect(passport.contentIntegrity.label).toMatch(/recalculated/i);
+    expect(passport.reviewStatus.status).not.toBe('verified');
+    expect(passport.expertValidation.status).toBe('not_applicable');
     expect(passport.approvedEvidenceRefs.status).toBe('missing');
     expect(passport.inferenceProvenance.status).toBe('missing');
     expect(passport.disclaimer).toMatch(/not accreditation/i);

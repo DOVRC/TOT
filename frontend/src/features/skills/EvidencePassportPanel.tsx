@@ -116,6 +116,12 @@ export function EvidencePassportPanel(props: {
             detail={passport.reviewStatus.detail}
           />
           <FieldRow
+            title="Expert validation"
+            status={passport.expertValidation.status}
+            label={passport.expertValidation.label}
+            detail={passport.expertValidation.detail}
+          />
+          <FieldRow
             title="Content integrity"
             status={passport.contentIntegrity.status}
             label={passport.contentIntegrity.label}

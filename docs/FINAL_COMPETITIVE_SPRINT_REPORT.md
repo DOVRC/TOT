@@ -1,52 +1,49 @@
 # Final competitive sprint report — TOT
 
-**Sprint window:** 2026-11-30 13:48–15:30 America/Bogota (reserve from 15:10)  
-**Final production commit:** `f556b5c` on `main`  
-**Live:** https://tot-ai-44de9.web.app  
+**Sprint window:** 2026-11-30 13:48 → stop by 15:30 America/Bogota (≤120 min)  
+**Live app:** https://tot-ai-44de9.web.app  
 **GitHub:** https://github.com/DOVRC/TOT  
-**Previous Hosting rollback point:** `1267e0b`
+**License:** Apache-2.0  
 
-## Release actions completed
+## Production releases
 
-| Action | Result |
+| Surface | Status |
 | --- | --- |
-| Merge `feature/final-competitive-release` → `main` | Fast-forward to `f556b5c` |
-| Push `origin/main` | Done |
-| `firebase deploy --only hosting --project tot-ai-44de9` | Success (18 files) |
-| Production SPA routes HTTP | 200 (`/`, `/apprentice`, `/community`, `/master-studio`, `/diagnostics`, `/library`) |
-| Production Overview smoke (agent browser) | Try TOT + Community nav + updated product scope visible |
-| Firestore rules deploy | **Not deployed** (emulator 16/16; await optional follow-up) |
+| Firebase Hosting | Deployed competitive build with Evidence Passport accuracy labels |
+| Firestore rules | Nested-card allowlist deployed after emulator **16/16** |
+| App Check | Production reCAPTCHA Enterprise; localhost debug token **revoked** |
 
-## Shipped product capabilities
+## Implemented differentiators
 
-- Shared Skill validation + SHA-256 integrity + Skill Quality Gate  
-- Evidence Passport (Skill Card viewer + Community public surface)  
-- Adaptive learning + guided evidence capture (IndexedDB)  
-- Fastify `GET /skills*`, `POST /skills/validate`; writes remain 501  
-- Nested Firestore card allowlist rules in repo (local/emulator only until approved)  
-- Hybrid diagnostics verified on Chrome: IN_CLOUD + ON_DEVICE  
+- Contrastive Master Studio → consent-gated cloud Skill Card synthesis (Firebase AI Logic)
+- Private ONLY_ON_DEVICE apprentice visual assessment
+- Shared Skill Card validation + SHA-256 integrity (corruption detection, not signatures)
+- Skill Quality Gate (PASS / WARNING / FAIL / NOT_VERIFIED)
+- Evidence Passport with honest recalculated vs recorded digest labeling
+- Adaptive criterion progression + guided capture (local IndexedDB)
+- Fastify public reads + `POST /api/v1/skills/validate` (frontend independent)
+- Community Library discovery without private photo sync
 
-## Tests
+## Tests (last full local run)
 
-- Frontend: **76** passed  
+- Frontend: **76** passed
 - Backend: **16** passed  
-- Firestore rules emulator: **16** passed  
+- Firestore rules: **16** passed
 
-## Submission assets
+## Runtime verification
 
-- `docs/submission/DEVPOST.md`, `VIDEO_SCRIPT.md`, `DEMO_RUNBOOK.md`, `JUDGE_GUIDE.md`, `TECHNICAL_EVIDENCE.md`, `SCREENSHOTS.md`, `FINAL_SUBMISSION_CHECKLIST.md`  
-- Thumbnail draft: `docs/submission/assets/tot-devpost-thumbnail.jpg`  
-- Human handoff: `docs/HUMAN_HANDOFF.md`  
+- Hybrid A/B/C on developer Chrome Hosting: **PASSED**
+- Passport accuracy after SW clear: **PASSED** (recalculated digest = present/NOT_VERIFIED; expert = not applicable)
+- Nano-less PREFER_ON_DEVICE cloud fallback: **LIMITED**
 
-## Remaining human-only work
+## Remaining human work
 
-1. Record ≤3 min English demo (`VIDEO_SCRIPT.md`)  
-2. Upload YouTube URL into Devpost  
-3. Paste Devpost story + submit before 17:00 America/Bogota  
+1. Record ≤3 min demo (`docs/submission/VIDEO_SCRIPT.md`)
+2. Upload YouTube + submit Devpost (`docs/submission/DEVPOST.md`)
+3. Attach `TOT_SUBMISSION_READY/01_THUMBNAIL/TOT-COVER.png` and gallery screenshots
 
-## Known limitations
+## Deferred / out of scope
 
-- Nano-less Ask TOT cloud fallback still **LIMITED** (not verified on separate browser)  
-- Production Firestore rules still baseline (nested hardening not live)  
-- Fastify Admin catalog may return explicit **503** without ADC  
-- PWA service worker can stale-cache; hard refresh / unregister if needed after deploy  
+- Skill dependency graph (time)
+- Paid Blaze / Admin ADC catalog completeness
+- Independent expert accreditation claims (intentionally never claimed)
