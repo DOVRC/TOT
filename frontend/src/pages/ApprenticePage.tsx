@@ -68,7 +68,9 @@ export function ApprenticePage() {
       const skills = await listDownloadedSkills();
       setCatalog(skills);
       const preferred =
-        (skillId ? await getSkillById(skillId) : null) ??
+        (skillId
+          ? (await getSkillById(skillId)) ?? skills.find((s) => s.id === skillId) ?? null
+          : null) ??
         skills.find((s) => s.id === precisionDiagonalFoldSkillFixture.id) ??
         skills[0] ??
         precisionDiagonalFoldSkillFixture;

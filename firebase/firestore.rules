@@ -103,7 +103,11 @@ service cloud.firestore {
     }
 
     match /skills/{skillId} {
-      allow read: if isPublicPublishedSkill()
+      // Missing docs: allow signed-in get so clients can check ownership before first publish.
+      allow get: if resource == null
+        || isPublicPublishedSkill()
+        || (isSignedIn() && resource.data.authorId == request.auth.uid);
+      allow list: if isPublicPublishedSkill()
         || (isSignedIn() && resource.data.authorId == request.auth.uid);
 
       allow create: if isSignedIn()
@@ -127,8 +131,16 @@ service cloud.firestore {
       allow delete: if false;
 
       match /versions/{versionId} {
-        allow read: if skillDoc(skillId).visibility == 'public'
-          && skillDoc(skillId).publicationStatus == 'published'
+        allow get: if resource == null
+          || (
+            skillDoc(skillId).visibility == 'public'
+            && skillDoc(skillId).publicationStatus == 'published'
+          )
+          || (isSignedIn() && skillDoc(skillId).authorId == request.auth.uid);
+        allow list: if (
+            skillDoc(skillId).visibility == 'public'
+            && skillDoc(skillId).publicationStatus == 'published'
+          )
           || (isSignedIn() && skillDoc(skillId).authorId == request.auth.uid);
 
         // Immutable create. Parent ownership validated via getAfter so first

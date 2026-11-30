@@ -11,11 +11,18 @@ import {
   upsertDownloadedSkill,
   type StoredSkill,
 } from '../services/persistence/db';
+import { createPublicationConsent } from '../services/master/publication-consent';
+import {
+  publishSkillToFirestore,
+  unpublishSkillFromFirestore,
+} from '../services/firestore/skills-repository';
+import { getFirebaseRuntime } from '../services/firebase/app';
 
 export function LibraryPage() {
   const [skills, setSkills] = useState<StoredSkill[]>([]);
   const [query, setQuery] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   async function refresh() {
     await upsertDownloadedSkill(origamiCraneFixture, true);
@@ -74,6 +81,25 @@ export function LibraryPage() {
             }}
           />
         </label>
+        <button
+          type="button"
+          className="rounded-xl bg-[var(--surface)] px-3 py-2 text-xs"
+          onClick={() => {
+            void (async () => {
+              try {
+                const res = await fetch('/qa-skill-ef0bc6d6.tot-skill.json');
+                if (!res.ok) throw new Error(`QA portable fetch failed (${res.status})`);
+                await importPortablePackage(await res.text());
+                setMessage('QA portable imported (local only, labeled engineering test).');
+                await refresh();
+              } catch (err) {
+                setMessage(err instanceof Error ? err.message : 'QA import failed');
+              }
+            })();
+          }}
+        >
+          Load QA portable
+        </button>
       </div>
 
       {message ? <p className="text-sm muted">{message}</p> : null}
@@ -147,6 +173,124 @@ export function LibraryPage() {
               >
                 Export
               </button>
+              {skill.humanApprovedAt && !skill.fixture ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busyId === skill.id}
+                    className="rounded-xl bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] disabled:opacity-60"
+                    onClick={() => {
+                      void (async () => {
+                        setBusyId(skill.id);
+                        setMessage(null);
+                        try {
+                          const runtime = getFirebaseRuntime();
+                          const uid =
+                            runtime.status === 'ready'
+                              ? runtime.auth.currentUser?.uid
+                              : undefined;
+                          if (!uid) {
+                            throw new Error('Sign in via Settings before Community publication.');
+                          }
+                          const publishSkill = {
+                            ...skill,
+                            title: skill.title.startsWith('TOT QA TEST')
+                              ? skill.title
+                              : `TOT QA TEST — ${skill.title}`,
+                            visibility: 'public' as const,
+                            publicationStatus: 'in_review' as const,
+                            description: `${skill.description}\n\n[ENGINEERING QA] Synthetic/operator-reviewed test skill — not independent human-expert validation.`,
+                            // Strip private local asset keys before remote metadata publish.
+                            steps: skill.steps.map((step) => ({
+                              ...step,
+                              correctExamples: step.correctExamples.map(
+                                ({ localAssetKey: _omit, ...ex }) => ex,
+                              ),
+                              incorrectExamples: step.incorrectExamples.map(
+                                ({ localAssetKey: _omit, ...ex }) => ex,
+                              ),
+                            })),
+                          };
+                          delete (publishSkill as { fixture?: boolean }).fixture;
+                          delete (publishSkill as { localOnly?: boolean }).localOnly;
+                          const previewPayload = {
+                            skillId: publishSkill.id,
+                            contentVersion: publishSkill.contentVersion,
+                            title: publishSkill.title,
+                            visibility: publishSkill.visibility,
+                            photographsIncluded: false,
+                            practiceDataIncluded: false,
+                            consentSubject: 'skill_card_remote_publication',
+                          };
+                          const confirmed = window.confirm(
+                            `Publication consent (separate from cloud synthesis).\n\nExact shareable payload:\n${JSON.stringify(previewPayload, null, 2)}\n\nAuthorize disposable QA publish to Firestore?`,
+                          );
+                          if (!confirmed) {
+                            setMessage('Publication cancelled — consent not granted.');
+                            return;
+                          }
+                          const consent = await createPublicationConsent({
+                            skill: publishSkill,
+                            authorId: uid,
+                          });
+                          const result = await publishSkillToFirestore({
+                            skill: publishSkill,
+                            publicationConsentId: consent.id,
+                          });
+                          await upsertDownloadedSkill(
+                            {
+                              ...publishSkill,
+                              publicationStatus: 'published',
+                              remotePublished: true,
+                            },
+                            false,
+                            true,
+                          );
+                          setMessage(
+                            `Published ${result.skillId} / ${result.versionId} (no private photos).`,
+                          );
+                          await refresh();
+                        } catch (err) {
+                          const code =
+                            err && typeof err === 'object' && 'code' in err
+                              ? String((err as { code: unknown }).code)
+                              : '';
+                          const msg = err instanceof Error ? err.message : 'Publication failed';
+                          setMessage(code ? `${msg} [${code}]` : msg);
+                        } finally {
+                          setBusyId(null);
+                        }
+                      })();
+                    }}
+                  >
+                    Publish to Community
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === skill.id}
+                    className="rounded-xl bg-[var(--surface)] px-3 py-2 text-xs disabled:opacity-60"
+                    onClick={() => {
+                      void (async () => {
+                        setBusyId(skill.id);
+                        setMessage(null);
+                        try {
+                          await unpublishSkillFromFirestore(skill.id);
+                          setMessage(
+                            `Unpublished ${skill.id} from Community (versions retained).`,
+                          );
+                          await refresh();
+                        } catch (err) {
+                          setMessage(err instanceof Error ? err.message : 'Unpublish failed');
+                        } finally {
+                          setBusyId(null);
+                        }
+                      })();
+                    }}
+                  >
+                    Unpublish
+                  </button>
+                </>
+              ) : null}
             </div>
           </article>
         ))}

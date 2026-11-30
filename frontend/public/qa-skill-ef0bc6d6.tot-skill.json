@@ -1,0 +1,75 @@
+{
+  "manifest": {
+    "format": "tot-portable-skill",
+    "formatVersion": 1,
+    "skillId": "skill_ef0bc6d6-f8c3-4095-9567-3d01c0e111d7",
+    "schemaVersion": 1,
+    "contentVersion": 1,
+    "exportedAt": "2026-11-30T15:33:34.993Z",
+    "includesSharedAssets": false,
+    "assetKeys": []
+  },
+  "skill": {
+    "id": "skill_ef0bc6d6-f8c3-4095-9567-3d01c0e111d7",
+    "schemaVersion": 1,
+    "contentVersion": 1,
+    "title": "TOT QA TEST Precision diagonal fold",
+    "description": "Fold a square sheet corner-to-corner so opposite corners align and the crease appears straight.",
+    "category": "origami",
+    "difficulty": "beginner",
+    "estimatedDurationMinutes": 5,
+    "materials": [
+      "One square sheet of paper",
+      "Flat surface"
+    ],
+    "prerequisites": [
+      "Ability to hold two corners together"
+    ],
+    "learningObjectives": [
+      "Align opposite corners before creasing",
+      "Produce a triangular folded shape",
+      "Keep the main crease visually straight"
+    ],
+    "intendedAudience": "Beginners capturing contrastive fold examples",
+    "authorId": "local-expert",
+    "visibility": "private",
+    "publicationStatus": "in_review",
+    "steps": [
+      {
+        "id": "step_df6788d2-f618-41d7-b1ba-6f9e729599fb",
+        "order": 0,
+        "title": "Perform Precision Diagonal Fold",
+        "instructions": "Bring opposite corners of the square sheet together precisely and make a sharp diagonal fold.",
+        "correctExamples": [
+          {
+            "id": "ex_dd4df19a-fa07-4bf6-b7e9-4ce7e7592f19",
+            "kind": "correct",
+            "caption": "QA TEST: corners meet on diagonal; clean crease",
+            "notes": "Private photograph retained only in local draft; not packaged by default."
+          }
+        ],
+        "incorrectExamples": [
+          {
+            "id": "ex_9048fd92-2c9f-44ae-8ccb-2f7cfe821a0f",
+            "kind": "incorrect",
+            "caption": "QA TEST: corners do not meet",
+            "notes": "Private photograph retained only in local draft; not packaged by default."
+          }
+        ],
+        "acceptanceCriteria": [],
+        "commonMistakes": [
+          "Lack of sharp fold lines"
+        ],
+        "progressiveHints": [
+          "Ensure corners are held firmly together before pressing down the crease.",
+          "Use a fingernail or flat tool to firm up the crease line."
+        ]
+      }
+    ],
+    "createdAt": "2026-11-30T15:26:28.451Z",
+    "updatedAt": "2026-11-30T15:28:13.545Z",
+    "originDraftId": "draft_b515619e-dea2-4bdc-921c-3b1b6988048f",
+    "humanApprovedAt": "2026-11-30T15:28:13.545Z",
+    "remotePublished": false
+  }
+}

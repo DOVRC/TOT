@@ -945,6 +945,15 @@ export function MasterStudioPage() {
               ? 'Manually authored card — not cloud-synthesized. Confirm criteria, then approve.'
               : 'Unreviewed AI output remains a draft. Final human approval is required before sharing.'}
           </p>
+          <InferenceMeta
+            requestedMode="ONLY_IN_CLOUD"
+            actualSource={synthesisMeta.actualSource}
+            latencyMs={synthesisMeta.latencyMs}
+            classification="APPROVED_FOR_CLOUD"
+            privateDataLeftDevice={false}
+            humanAuthorizationRequired
+            validationStatus={synthesisMeta.validationStatus}
+          />
           <SkillCardViewer skill={draft.synthesizedCard} />
           <button
             type="button"
@@ -963,6 +972,15 @@ export function MasterStudioPage() {
             Local save and portable export work offline. Remote Firestore publication requires sign-in
             and a separate publication consent — never uploads private photographs.
           </p>
+          <InferenceMeta
+            requestedMode="ONLY_IN_CLOUD"
+            actualSource={synthesisMeta.actualSource}
+            latencyMs={synthesisMeta.latencyMs}
+            classification="APPROVED_FOR_CLOUD"
+            privateDataLeftDevice={false}
+            humanAuthorizationRequired
+            validationStatus={synthesisMeta.validationStatus}
+          />
           <div className="flex flex-wrap gap-2">
             <Link
               to="/library"
@@ -1008,16 +1026,53 @@ export function MasterStudioPage() {
                         'Sign in via Settings before remote publication. Local use remains available.',
                       );
                     }
+                    // Disposable QA publish: public discovery + labeled title; no private photos.
+                    const source = draft.synthesizedCard!;
+                    const publishSkill = {
+                      ...source,
+                      title: source.title.startsWith('TOT QA TEST')
+                        ? source.title
+                        : `TOT QA TEST — ${source.title}`,
+                      visibility: 'public' as const,
+                      publicationStatus: 'in_review' as const,
+                      description: `${source.description}\n\n[ENGINEERING QA] Synthetic/operator-reviewed test skill — not independent human-expert validation.`,
+                      steps: source.steps.map((step) => ({
+                        ...step,
+                        correctExamples: step.correctExamples.map(
+                          ({ localAssetKey: _omit, ...ex }) => ex,
+                        ),
+                        incorrectExamples: step.incorrectExamples.map(
+                          ({ localAssetKey: _omit, ...ex }) => ex,
+                        ),
+                      })),
+                    };
+                    const previewPayload = {
+                      skillId: publishSkill.id,
+                      contentVersion: publishSkill.contentVersion,
+                      title: publishSkill.title,
+                      visibility: publishSkill.visibility,
+                      photographsIncluded: false,
+                      practiceDataIncluded: false,
+                      consentSubject: 'skill_card_remote_publication',
+                    };
+                    setPayloadPreview(JSON.stringify(previewPayload, null, 2));
+                    const confirmed = window.confirm(
+                      `Publication consent (separate from cloud synthesis).\n\nExact shareable payload:\n${JSON.stringify(previewPayload, null, 2)}\n\nAuthorize disposable QA publish to Firestore?`,
+                    );
+                    if (!confirmed) {
+                      setStatusNote('Publication cancelled — consent not granted.');
+                      return;
+                    }
                     const consent = await createPublicationConsent({
-                      skill: draft.synthesizedCard!,
+                      skill: publishSkill,
                       authorId: uid,
                     });
                     const result = await publishSkillToFirestore({
-                      skill: draft.synthesizedCard!,
+                      skill: publishSkill,
                       publicationConsentId: consent.id,
                     });
                     setStatusNote(
-                      `Published metadata to Firestore: ${result.skillId} / ${result.versionId}. Deploy updated firestore.rules before production writes.`,
+                      `Published metadata to Firestore: ${result.skillId} / ${result.versionId}. Private photographs were not included.`,
                     );
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'Publication failed');
@@ -1029,7 +1084,43 @@ export function MasterStudioPage() {
             >
               Publish metadata to Firestore
             </button>
+            <button
+              type="button"
+              disabled={busy || !draft.cardHumanApproved}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--surface)] px-4 py-2 text-sm disabled:opacity-60"
+              onClick={() => {
+                void (async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const { unpublishSkillFromFirestore } = await import(
+                      '../services/firestore/skills-repository'
+                    );
+                    await unpublishSkillFromFirestore(draft.synthesizedCard!.id);
+                    setStatusNote(
+                      `Unpublished ${draft.synthesizedCard!.id} from Community Library (versions retained).`,
+                    );
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Unpublish failed');
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              Unpublish from Community
+            </button>
           </div>
+          {payloadPreview && draft.stage === 'transfer' ? (
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-[0.18em] text-[var(--gold)]">
+                Last publication payload preview
+              </p>
+              <pre className="max-h-48 overflow-auto rounded-xl bg-[var(--obsidian)] p-4 text-xs text-[var(--ivory)]">
+                {payloadPreview}
+              </pre>
+            </div>
+          ) : null}
           {draft.cardHumanApproved ? (
             <p className="inline-flex items-center gap-2 text-sm text-[var(--success)]">
               <Check size={16} /> Saved locally as human-approved

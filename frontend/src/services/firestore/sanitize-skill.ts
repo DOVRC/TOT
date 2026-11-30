@@ -148,7 +148,38 @@ export function assertAllowlistOnly(value: unknown, path = 'root'): void {
   }
 }
 
-/** @deprecated Prefer assertAllowlistOnly — kept for existing call sites during migration. */
+const FORBIDDEN_PRIVATE_KEYS = [
+  'localAssetKey',
+  'practice_photo',
+  'neverSync',
+  'blob',
+  'dataUrl',
+  'practiceAttempts',
+  'practiceFeedback',
+] as const;
+
+/**
+ * Deep denylist for private / non-shareable keys on any Firestore-bound envelope
+ * (skill card, meta doc, version doc). Does not enforce the Skill Card allowlist.
+ */
+export function assertNoForbiddenPrivateKeys(value: unknown, path = 'root'): void {
+  if (value === null || value === undefined) return;
+  if (typeof value !== 'object') return;
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => assertNoForbiddenPrivateKeys(item, `${path}[${i}]`));
+    return;
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if ((FORBIDDEN_PRIVATE_KEYS as readonly string[]).includes(key)) {
+      throw new Error(`Forbidden private field in Firestore payload: ${path}.${key}`);
+    }
+    assertNoForbiddenPrivateKeys(obj[key], `${path}.${key}`);
+  }
+}
+
+/** Skill Card allowlist + private-key denylist. Use for sanitized Skill objects only. */
 export function assertNoPrivatePayload(value: unknown, path = 'root'): void {
   assertAllowlistOnly(value, path);
+  assertNoForbiddenPrivateKeys(value, path);
 }

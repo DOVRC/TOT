@@ -210,6 +210,11 @@ describe('firestore.rules (emulator)', () => {
     );
   });
 
+  it('allows signed-in get of a missing skill document', async () => {
+    const userA = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(getDoc(doc(userA, 'skills/does-not-exist-yet')));
+  });
+
   it('allows atomic first publish batch via getAfter ownership checks', async () => {
     const userA = testEnv.authenticatedContext('user-a').firestore();
     const skillRef = doc(userA, 'skills/atomic1');

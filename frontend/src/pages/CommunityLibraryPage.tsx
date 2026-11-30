@@ -87,6 +87,13 @@ export function CommunityLibraryPage() {
     });
   }, [load, query, category]);
 
+  // Auto-inspect when exactly one published skill matches (QA / smoke convenience).
+  useEffect(() => {
+    if (filtered.length !== 1 || selected) return;
+    void openSkill(filtered[0]!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once per singleton filter result
+  }, [filtered, selected]);
+
   async function openSkill(meta: PublishedSkillMeta) {
     setSelected(meta);
     setDetail(null);
@@ -206,34 +213,24 @@ export function CommunityLibraryPage() {
           {filtered.map((item) => {
             const offline = downloadedIds.has(item.id);
             return (
-              <article key={item.id} className="panel rounded-2xl p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <article key={item.id} className="panel rounded-2xl p-6 space-y-4">
+                <button
+                  type="button"
+                  className="w-full text-left space-y-4"
+                  onClick={() => void openSkill(item)}
+                >
                   <div>
                     <h2 className="font-display text-3xl">{item.title}</h2>
                     <p className="mt-2 text-sm muted">{item.description}</p>
                     <p className="mt-2 text-xs muted">
                       {item.category} · v{item.contentVersion} · {item.publicationStatus}
+                      {offline ? ' · offline ready' : ' · cloud only'}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 items-center">
-                    {offline ? (
-                      <span className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs uppercase tracking-wide">
-                        Offline ready
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs uppercase tracking-wide">
-                        Cloud only
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-secondary text-sm"
-                      onClick={() => void openSkill(item)}
-                    >
-                      Inspect
-                    </button>
-                  </div>
-                </div>
+                  <span className="inline-block rounded-xl bg-[var(--obsidian)] px-5 py-3 text-sm text-[var(--ivory)]">
+                    Inspect version
+                  </span>
+                </button>
               </article>
             );
           })}

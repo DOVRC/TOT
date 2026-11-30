@@ -9,12 +9,38 @@ import {
   setDoc,
   writeBatch,
   where,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Firestore,
 } from 'firebase/firestore';
 import type { Skill } from '../../domain/schemas';
 import { getFirebaseRuntime } from '../firebase/app';
 import { getConsentDecision } from '../persistence/db';
-import { assertNoPrivatePayload, sanitizeSkillForFirestore } from './sanitize-skill';
+import {
+  assertNoForbiddenPrivateKeys,
+  assertNoPrivatePayload,
+  sanitizeSkillForFirestore,
+} from './sanitize-skill';
+
+/**
+ * Rules that require resource.data deny get on missing docs. Treat that as absent
+ * so first-publish ownership checks can proceed to the atomic write batch.
+ */
+async function getDocOrAbsent(ref: DocumentReference): Promise<DocumentSnapshot> {
+  try {
+    return await getDoc(ref);
+  } catch (err) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    if (code === 'permission-denied') {
+      return {
+        exists: () => false,
+        data: () => undefined,
+      } as unknown as DocumentSnapshot;
+    }
+    throw err;
+  }
+}
 
 export type PublishedSkillMeta = {
   id: string;
@@ -85,14 +111,14 @@ export async function publishSkillToFirestore(params: {
   assertNoPrivatePayload(sanitized);
 
   const skillRef = doc(db, 'skills', sanitized.id);
-  const existing = await getDoc(skillRef);
+  const existing = await getDocOrAbsent(skillRef);
   if (existing.exists() && existing.data()?.authorId && existing.data()?.authorId !== uid) {
     throw new Error('Forbidden: skill is owned by another user.');
   }
 
   const versionId = `v${sanitized.contentVersion}`;
   const versionRef = doc(db, 'skills', sanitized.id, 'versions', versionId);
-  const versionExisting = await getDoc(versionRef);
+  const versionExisting = await getDocOrAbsent(versionRef);
   if (versionExisting.exists()) {
     throw new Error(`Version ${versionId} already exists and is immutable.`);
   }
@@ -113,7 +139,8 @@ export async function publishSkillToFirestore(params: {
     createdAt: sanitized.createdAt,
     serverUpdatedAt: serverTimestamp(),
   };
-  assertNoPrivatePayload(meta);
+  // Meta/version envelopes include publicationConsentId + timestamps — not Skill keys.
+  assertNoForbiddenPrivateKeys(meta);
 
   const versionPayload = {
     versionId,
@@ -126,7 +153,7 @@ export async function publishSkillToFirestore(params: {
     immutable: true as const,
     publicationConsentId: params.publicationConsentId,
   };
-  assertNoPrivatePayload(versionPayload);
+  assertNoForbiddenPrivateKeys(versionPayload);
 
   // Atomic meta + immutable version via writeBatch. Rules use getAfter/existsAfter
   // so first publish and subsequent versions both succeed as one batch.
@@ -147,6 +174,34 @@ export async function publishSkillToFirestore(params: {
   );
 
   return { skillId: sanitized.id, versionId };
+}
+
+/**
+ * Soft-unpublish: set publicationStatus to archived so Community discovery
+ * no longer returns the skill. Immutable version documents are retained.
+ * Owner-only; does not delete unrelated documents.
+ */
+export async function unpublishSkillFromFirestore(skillId: string): Promise<void> {
+  const uid = requireUid();
+  const db = requireFirestore();
+  const skillRef = doc(db, 'skills', skillId);
+  const existing = await getDoc(skillRef);
+  if (!existing.exists()) {
+    throw new Error(`Skill ${skillId} was not found in Firestore.`);
+  }
+  const data = existing.data();
+  if (data?.authorId && data.authorId !== uid) {
+    throw new Error('Forbidden: only the owner can unpublish this skill.');
+  }
+  await setDoc(
+    skillRef,
+    {
+      publicationStatus: 'archived',
+      updatedAt: new Date().toISOString(),
+      serverUpdatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 export async function listPublishedSkillsFromFirestore(): Promise<PublishedSkillMeta[]> {
