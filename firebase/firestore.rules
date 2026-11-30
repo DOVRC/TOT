@@ -9,23 +9,66 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Default deny. Privileged writes are expected through the verified backend
-    // using Firebase Admin SDK. Clients may read published public skill metadata only.
+    function skillHasNoPrivateKeys() {
+      return !request.resource.data.keys().hasAny([
+        'localAssetKey',
+        'practice_photo',
+        'neverSync',
+        'blob',
+        'dataUrl'
+      ]);
+    }
+
+    function versionHasNoPrivateKeys() {
+      return skillHasNoPrivateKeys()
+        && !request.resource.data.keys().hasAny(['practiceAttempts', 'practiceFeedback']);
+    }
+
+    // Public read of published metadata. Owners may create/update their own skills.
+    // Private photographs / practice blobs must never appear in documents.
     match /skills/{skillId} {
       allow read: if resource.data.visibility == 'public'
-        && resource.data.publicationStatus == 'published';
-      allow write: if false;
+        && resource.data.publicationStatus == 'published'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && skillHasNoPrivateKeys()
+        && request.resource.data.keys().hasAll([
+          'id', 'title', 'authorId', 'visibility', 'publicationStatus', 'contentVersion'
+        ]);
+
+      allow update: if isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && skillHasNoPrivateKeys();
+
+      allow delete: if false;
 
       match /versions/{versionId} {
         allow read: if get(/databases/$(database)/documents/skills/$(skillId)).data.visibility == 'public'
-          && get(/databases/$(database)/documents/skills/$(skillId)).data.publicationStatus == 'published';
-        allow write: if false;
+          && get(/databases/$(database)/documents/skills/$(skillId)).data.publicationStatus == 'published'
+          || (isSignedIn()
+            && get(/databases/$(database)/documents/skills/$(skillId)).data.authorId == request.auth.uid);
+
+        // Immutable: create once; never update/overwrite.
+        allow create: if isSignedIn()
+          && get(/databases/$(database)/documents/skills/$(skillId)).data.authorId == request.auth.uid
+          && request.resource.data.authorId == request.auth.uid
+          && versionHasNoPrivateKeys()
+          && request.resource.data.immutable == true;
+
+        allow update, delete: if false;
       }
     }
 
     match /users/{userId} {
       allow read: if isOwner(userId);
-      allow write: if false;
+      allow create, update: if isOwner(userId)
+        && !request.resource.data.keys().hasAny([
+          'localAssetKey', 'practice_photo', 'neverSync', 'blob', 'dataUrl'
+        ]);
+      allow delete: if false;
     }
 
     match /{document=**} {

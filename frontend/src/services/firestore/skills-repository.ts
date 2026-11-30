@@ -1,0 +1,160 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
+import type { Skill } from '../../domain/schemas';
+import { getFirebaseRuntime } from '../firebase/app';
+import { assertNoPrivatePayload, sanitizeSkillForFirestore } from './sanitize-skill';
+
+export type PublishedSkillMeta = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  visibility: 'public' | 'unlisted' | 'private';
+  publicationStatus: string;
+  authorId: string;
+  contentVersion: number;
+  updatedAt: string;
+};
+
+function requireFirestore(): Firestore {
+  const runtime = getFirebaseRuntime();
+  if (runtime.status !== 'ready') {
+    throw new Error(
+      runtime.status === 'not_configured'
+        ? 'Firebase is not configured.'
+        : `Firebase unavailable: ${runtime.message}`,
+    );
+  }
+  return getFirestore(runtime.app);
+}
+
+function requireUid(): string {
+  const runtime = getFirebaseRuntime();
+  if (runtime.status !== 'ready' || !runtime.auth.currentUser) {
+    throw new Error('Authentication required to publish skills.');
+  }
+  return runtime.auth.currentUser.uid;
+}
+
+/**
+ * Publish a human-approved Skill Card metadata + immutable version document.
+ * Client write path; security rules must enforce ownership. Never includes private photos.
+ */
+export async function publishSkillToFirestore(params: {
+  skill: Skill;
+  publicationConsentId: string;
+}): Promise<{ skillId: string; versionId: string }> {
+  const uid = requireUid();
+  const db = requireFirestore();
+  const sanitized = sanitizeSkillForFirestore({
+    ...params.skill,
+    authorId: uid,
+    publicationStatus: 'published',
+    visibility: params.skill.visibility === 'private' ? 'unlisted' : params.skill.visibility,
+    updatedAt: new Date().toISOString(),
+  });
+  assertNoPrivatePayload(sanitized);
+
+  const skillRef = doc(db, 'skills', sanitized.id);
+  const existing = await getDoc(skillRef);
+  if (existing.exists() && existing.data()?.authorId && existing.data()?.authorId !== uid) {
+    throw new Error('Forbidden: skill is owned by another user.');
+  }
+
+  const versionId = `v${sanitized.contentVersion}`;
+  const versionRef = doc(db, 'skills', sanitized.id, 'versions', versionId);
+  const versionExisting = await getDoc(versionRef);
+  if (versionExisting.exists()) {
+    throw new Error(`Version ${versionId} already exists and is immutable.`);
+  }
+
+  const meta = {
+    id: sanitized.id,
+    title: sanitized.title,
+    description: sanitized.description,
+    category: sanitized.category,
+    difficulty: sanitized.difficulty,
+    visibility: sanitized.visibility,
+    publicationStatus: 'published',
+    authorId: uid,
+    contentVersion: sanitized.contentVersion,
+    schemaVersion: sanitized.schemaVersion,
+    publicationConsentId: params.publicationConsentId,
+    updatedAt: sanitized.updatedAt,
+    createdAt: sanitized.createdAt,
+    serverUpdatedAt: serverTimestamp(),
+  };
+  assertNoPrivatePayload(meta);
+
+  await setDoc(skillRef, meta, { merge: true });
+  await setDoc(versionRef, {
+    versionId,
+    skillId: sanitized.id,
+    contentVersion: sanitized.contentVersion,
+    authorId: uid,
+    card: sanitized,
+    createdAt: sanitized.updatedAt,
+    serverCreatedAt: serverTimestamp(),
+    immutable: true,
+  });
+
+  // Owner profile stub (no private practice data).
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      uid,
+      updatedAt: sanitized.updatedAt,
+      serverUpdatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
+
+  return { skillId: sanitized.id, versionId };
+}
+
+export async function listPublishedSkillsFromFirestore(): Promise<PublishedSkillMeta[]> {
+  const db = requireFirestore();
+  const q = query(
+    collection(db, 'skills'),
+    where('visibility', '==', 'public'),
+    where('publicationStatus', '==', 'published'),
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: String(data.id ?? d.id),
+      title: String(data.title ?? ''),
+      description: String(data.description ?? ''),
+      category: String(data.category ?? ''),
+      visibility: (data.visibility as PublishedSkillMeta['visibility']) ?? 'public',
+      publicationStatus: String(data.publicationStatus ?? ''),
+      authorId: String(data.authorId ?? ''),
+      contentVersion: Number(data.contentVersion ?? 1),
+      updatedAt: String(data.updatedAt ?? ''),
+    };
+  });
+}
+
+export async function getPublishedSkillVersion(
+  skillId: string,
+  versionId: string,
+): Promise<Skill | null> {
+  const db = requireFirestore();
+  const snap = await getDoc(doc(db, 'skills', skillId, 'versions', versionId));
+  if (!snap.exists()) return null;
+  const card = snap.data()?.card;
+  if (!card) return null;
+  assertNoPrivatePayload(card);
+  return card as Skill;
+}

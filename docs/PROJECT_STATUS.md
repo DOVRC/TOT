@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_006 assessment calibration + Auth session)
+Last updated: 2026-11-30 (ITERATION_007 Firestore publication repositories)
 
 ## Firebase project
 
@@ -78,13 +78,13 @@ User-provided runtime observations from an earlier session. Not independently re
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (ITERATION_006)
+## Quality checks (ITERATION_007)
 
 ### Frontend
 
 - lint: pass
 - typecheck: pass
-- test: **47 passed** / 15 files
+- test: **50 passed** / 16 files
 - build: pass (`dist/sw.js` + Workbox precache generated)
 
 ### Backend
@@ -209,9 +209,19 @@ Calibration probe (ON_DEVICE):
 - Does **not** enable Google provider in Console; surfaces `auth/operation-not-allowed` if disabled.
 - Backend Admin Auth verification already present; skill APIs remain **501**.
 
-## Firestore publication design (not deployed)
+## Firestore publication (ITERATION_007)
 
-Suggested collections (inventory only): `users`, `skills`, `skills/{id}/versions`. Rules must enforce ownership, published-only public reads, **no private photographs**. Do not serialize Dexie private blobs to Firestore.
+**Implemented in code (not cloud-deployed without authorization):**
+- Client repositories: `publishSkillToFirestore`, `listPublishedSkillsFromFirestore`, `getPublishedSkillVersion`.
+- Sanitization rejects `localAssetKey` / `neverSync` / `dataUrl` / practice blobs.
+- Separate publication consent subject `skill_card_remote_publication` (not synthesis consent).
+- Master Studio transfer UI: “Publish metadata to Firestore” (requires Auth + human-approved card).
+- `firebase/firestore.rules` updated for owner create/update, immutable versions, public read of published, private-key denylist.
+
+**Still required (human / authorized deploy):**
+- `firebase deploy --only firestore:rules` (not run).
+- Enable Google Auth provider if sign-in returns `auth/operation-not-allowed`.
+- Backend skill mutation routes remain **501** after Auth/App Check (authorization verified; business logic unfinished).
 
 ## Remaining Firebase / local actions
 

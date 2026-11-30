@@ -174,7 +174,7 @@ export const skillSchema = z.object({
   updatedAt: z.string().datetime(),
   originDraftId: z.string().optional(),
   humanApprovedAt: z.string().datetime().optional(),
-  remotePublished: z.literal(false).default(false),
+  remotePublished: z.boolean().default(false),
 });
 
 export const expertObservationSchema = z.object({

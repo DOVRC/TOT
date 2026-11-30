@@ -37,6 +37,9 @@ import {
   upsertStep,
 } from '../services/master';
 import { formatInferenceUserError } from '../services/inference/app-check-errors';
+import { createPublicationConsent } from '../services/master/publication-consent';
+import { publishSkillToFirestore } from '../services/firestore/skills-repository';
+import { getFirebaseRuntime } from '../services/firebase/app';
 import { getPrivateBlob, upsertDownloadedSkill } from '../services/persistence/db';
 
 type AutosaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -47,6 +50,7 @@ export function MasterStudioPage() {
   const [autosave, setAutosave] = useState<AutosaveState>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const [analysisMeta, setAnalysisMeta] = useState<{
     latencyMs?: number;
@@ -395,6 +399,11 @@ export function MasterStudioPage() {
       {error ? (
         <div className="rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,white)] p-3 text-sm" role="alert">
           {error}
+        </div>
+      ) : null}
+      {statusNote ? (
+        <div className="rounded-xl border border-[var(--gold)] bg-[var(--surface)] p-3 text-sm" role="status">
+          {statusNote}
         </div>
       ) : null}
 
@@ -899,8 +908,8 @@ export function MasterStudioPage() {
         <section className="panel space-y-4 rounded-2xl p-6">
           <h2 className="font-display text-3xl">Save and transfer</h2>
           <p className="text-sm muted">
-            Local save and portable export are available. Remote publication is not implemented yet
-            and is clearly separate.
+            Local save and portable export work offline. Remote Firestore publication requires sign-in
+            and a separate publication consent — never uploads private photographs.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -929,10 +938,49 @@ export function MasterStudioPage() {
             >
               <Upload size={14} /> Export approved JSON
             </button>
+            <button
+              type="button"
+              disabled={busy || !draft.cardHumanApproved}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--obsidian)] px-4 py-2 text-sm text-[var(--ivory)] disabled:opacity-60"
+              onClick={() => {
+                void (async () => {
+                  setBusy(true);
+                  setError(null);
+                  setStatusNote(null);
+                  try {
+                    const runtime = getFirebaseRuntime();
+                    const uid =
+                      runtime.status === 'ready' ? runtime.auth.currentUser?.uid : undefined;
+                    if (!uid) {
+                      throw new Error(
+                        'Sign in via Settings before remote publication. Local use remains available.',
+                      );
+                    }
+                    const consent = await createPublicationConsent({
+                      skill: draft.synthesizedCard!,
+                      authorId: uid,
+                    });
+                    const result = await publishSkillToFirestore({
+                      skill: draft.synthesizedCard!,
+                      publicationConsentId: consent.id,
+                    });
+                    setStatusNote(
+                      `Published metadata to Firestore: ${result.skillId} / ${result.versionId}. Deploy updated firestore.rules before production writes.`,
+                    );
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Publication failed');
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              Publish metadata to Firestore
+            </button>
           </div>
           {draft.cardHumanApproved ? (
             <p className="inline-flex items-center gap-2 text-sm text-[var(--success)]">
-              <Check size={16} /> Saved locally as human-approved (not remotely published)
+              <Check size={16} /> Saved locally as human-approved
             </p>
           ) : null}
         </section>
