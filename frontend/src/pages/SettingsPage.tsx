@@ -1,11 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clearLocalProductData } from '../services/persistence/db';
 import { prepareOnDeviceModel } from '../services/inference';
 import { detectLocalModelAvailability } from '../services/inference';
+import {
+  signInWithGoogle,
+  signOutSession,
+  subscribeAuthSession,
+  type AuthSessionState,
+} from '../services/auth/session';
 
 export function SettingsPage() {
   const [message, setMessage] = useState<string>('');
   const [busy, setBusy] = useState(false);
+  const [authState, setAuthState] = useState<AuthSessionState>({
+    status: 'unavailable',
+    reason: 'Checking Auth…',
+  });
+
+  useEffect(() => subscribeAuthSession(setAuthState), []);
 
   return (
     <div className="mx-auto max-w-3xl animate-fade-rise space-y-6">
@@ -13,6 +25,73 @@ export function SettingsPage() {
         <p className="text-xs uppercase tracking-[0.22em] text-[var(--gold)]">Settings</p>
         <h1 className="font-display mt-2 text-4xl">Privacy and local readiness</h1>
       </header>
+
+      <section className="panel rounded-2xl p-6 space-y-4">
+        <h2 className="font-display text-2xl">Account (Firebase Authentication)</h2>
+        <p className="text-sm muted">
+          Sign-in is optional for Master Studio drafts and Apprentice practice. Local skills remain
+          usable while signed out. Cloud publication will require Auth later; skill APIs are still
+          501.
+        </p>
+        {authState.status === 'signed_in' ? (
+          <p className="text-sm">
+            Signed in as <strong>{authState.user.email ?? authState.user.uid}</strong>
+            {authState.user.displayName ? ` (${authState.user.displayName})` : ''}
+          </p>
+        ) : null}
+        {authState.status === 'signed_out' ? (
+          <p className="text-sm muted">Signed out — local-only mode.</p>
+        ) : null}
+        {authState.status === 'unavailable' ? (
+          <p className="text-sm muted">{authState.reason}</p>
+        ) : null}
+        {authState.status === 'error' ? (
+          <p className="text-sm rounded-xl bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] px-3 py-2">
+            Auth error{authState.code ? ` (${authState.code})` : ''}: {authState.message}
+            {authState.code === 'auth/operation-not-allowed'
+              ? ' — Google provider may be disabled in Firebase Console (human action).'
+              : ''}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="rounded-xl bg-[var(--obsidian)] px-4 py-2 text-sm text-[var(--ivory)] disabled:opacity-60"
+            disabled={busy || authState.status === 'unavailable'}
+            onClick={() => {
+              setBusy(true);
+              void signInWithGoogle()
+                .then((state) => {
+                  setAuthState(state);
+                  if (state.status === 'error') {
+                    setMessage(`Sign-in failed: ${state.message}`);
+                  } else if (state.status === 'signed_in') {
+                    setMessage('Signed in. Session restores automatically on reload.');
+                  }
+                })
+                .finally(() => setBusy(false));
+            }}
+          >
+            Sign in with Google
+          </button>
+          <button
+            type="button"
+            className="rounded-xl border border-[var(--gold)] px-4 py-2 text-sm disabled:opacity-60"
+            disabled={busy || authState.status !== 'signed_in'}
+            onClick={() => {
+              setBusy(true);
+              void signOutSession()
+                .then((state) => {
+                  setAuthState(state);
+                  setMessage('Signed out.');
+                })
+                .finally(() => setBusy(false));
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      </section>
 
       <section className="panel rounded-2xl p-6 space-y-4">
         <h2 className="font-display text-2xl">Local model preparation</h2>

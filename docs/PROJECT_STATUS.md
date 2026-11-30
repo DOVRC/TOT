@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_005 evidence-first assessment + PWA offline)
+Last updated: 2026-11-30 (ITERATION_006 assessment calibration + Auth session)
 
 ## Firebase project
 
@@ -78,13 +78,13 @@ User-provided runtime observations from an earlier session. Not independently re
 | `master.contrastive_observation_compare` | `PRIVATE_LOCAL_ONLY` | `ONLY_ON_DEVICE` | Compares structured notes only |
 | `master.skill_card_cloud_synthesis` | `APPROVED_FOR_CLOUD` | `ONLY_IN_CLOUD` | Requires bound consent; no photographs |
 
-## Quality checks (ITERATION_005)
+## Quality checks (ITERATION_006)
 
 ### Frontend
 
 - lint: pass
 - typecheck: pass
-- test: **44 passed** / 14 files
+- test: **47 passed** / 15 files
 - build: pass (`dist/sw.js` + Workbox precache generated)
 
 ### Backend
@@ -186,20 +186,32 @@ Private data left device: No (UI). Do not treat Nano accuracy as verified for re
 - Correct assessment rate (including false negative on correct-fold): **6/7 ≈ 0.86**
 - Tradeoff: evidence-first invariants eliminated ambiguous false passes but can over-abstain on clear synthetic “correct” folds.
 
-## Firebase Auth / Firestore prep (read-only inventory)
+## Assessment calibration (ITERATION_006)
 
-**Present in code:**
-- Frontend: `firebase/auth` `getAuth` initialized with AI Logic / App Check.
-- Backend: Admin Auth token verification middleware; Admin Firestore helpers; skill routes still **501**.
-- Restrictive Firestore rules file present; Hosting config present.
+Root cause of 7/7 abstention: overall status treated any `INSUFFICIENT_EVIDENCE` row as global abstain, masking `NOT_SATISFIED` on other criteria. Also PARTIAL+SATISFIED was always downgraded.
 
-**Missing for publication:**
-- End-user sign-in UI / session persistence product flows.
-- Skill publish/list/download Firestore collections + security rules for authors/learners.
-- Content versioning / moderation APIs beyond 501 stubs.
-- Backend dependency on ADC for privileged Admin ops.
+Fixes:
+- `needs_work` wins when any criterion is `NOT_SATISFIED`.
+- PARTIAL only blocks pass when `evidenceSufficient=false`.
+- Prompt clarifies CLEAR visible failures → `NOT_SATISFIED`.
 
-**Do not** enable Auth providers, create Firestore indexes, or deploy rules without authorization.
+Calibration probe (ON_DEVICE):
+| Case | Expected | Obtained |
+| --- | --- | --- |
+| correct-fold | pass | needs_work (still over-strict; not abstain) |
+| misaligned-corners | needs_work | needs_work |
+| blank-image | abstain | abstain |
+
+## Firebase Auth (ITERATION_006)
+
+- Frontend session helper: Google popup sign-in / sign-out / `onAuthStateChanged` restore.
+- Settings UI: optional account panel; local Master Studio / Apprentice remain usable signed out.
+- Does **not** enable Google provider in Console; surfaces `auth/operation-not-allowed` if disabled.
+- Backend Admin Auth verification already present; skill APIs remain **501**.
+
+## Firestore publication design (not deployed)
+
+Suggested collections (inventory only): `users`, `skills`, `skills/{id}/versions`. Rules must enforce ownership, published-only public reads, **no private photographs**. Do not serialize Dexie private blobs to Firestore.
 
 ## Remaining Firebase / local actions
 

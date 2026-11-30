@@ -77,8 +77,14 @@ export function applyEvidenceInvariants(
     evaluable = false;
   }
 
-  if (evidenceAvailability === 'PARTIAL' && status === 'SATISFIED' && mandatory) {
-    // Partial evidence cannot support a confident pass on mandatory criteria.
+  // PARTIAL + model already marked evidenceSufficient=false → abstain.
+  // PARTIAL alone no longer forces abstention (ITERATION_006 calibration against over-abstention).
+  if (
+    evidenceAvailability === 'PARTIAL' &&
+    status === 'SATISFIED' &&
+    mandatory &&
+    !row.evidenceSufficient
+  ) {
     status = 'INSUFFICIENT_EVIDENCE';
     invariantAdjusted = true;
     evidenceSufficient = false;
@@ -125,6 +131,8 @@ export function buildEvidenceFirstPrompt(
     '  not generic phrases like "looks correct".',
     '- Do not invent motion, force, or invisible properties from a still image.',
     '- Prefer INSUFFICIENT_EVIDENCE over guessing SATISFIED.',
+    '- When a required feature IS clearly visible and fails the criterion, use NOT_SATISFIED',
+    '  (not INSUFFICIENT_EVIDENCE). Abstain only when the feature cannot be judged.',
     `stepTitle=${stepTitle}`,
     `stepInstructions=${stepInstructions}`,
     'criteriaJSON=',

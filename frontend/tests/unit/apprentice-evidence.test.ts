@@ -42,7 +42,7 @@ describe('Evidence-first invariants', () => {
     expect(out.status).toBe('INSUFFICIENT_EVIDENCE');
   });
 
-  it('rejects PARTIAL evidence as a mandatory pass', () => {
+  it('rejects PARTIAL evidence as a mandatory pass only when evidenceSufficient is false', () => {
     const out = applyEvidenceInvariants(
       {
         criterionId: criterion.id,
@@ -50,7 +50,7 @@ describe('Evidence-first invariants', () => {
         observation: 'Maybe aligned',
         evidenceAvailability: 'PARTIAL',
         featureVisible: true,
-        evidenceSufficient: true,
+        evidenceSufficient: false,
         supportingObservation: 'One corner tip visible; the other is cropped',
         evaluable: true,
       },
@@ -68,5 +68,39 @@ describe('Evidence-first invariants', () => {
     });
     expect(parsed.mandatory).toBeUndefined();
     expect(parsed.requiredVisibleFeatures).toBeUndefined();
+  });
+
+  it('does not force abstention solely because evidenceAvailability is PARTIAL', () => {
+    const out = applyEvidenceInvariants(
+      {
+        criterionId: criterion.id,
+        status: 'SATISFIED',
+        observation: 'Corners meet at one point',
+        evidenceAvailability: 'PARTIAL',
+        featureVisible: true,
+        evidenceSufficient: true,
+        supportingObservation: 'Both corner tips coincide; lighting slightly uneven',
+        evaluable: true,
+      },
+      criterion,
+    );
+    expect(out.status).toBe('SATISFIED');
+  });
+
+  it('preserves NOT_SATISFIED when failure evidence is CLEAR', () => {
+    const out = applyEvidenceInvariants(
+      {
+        criterionId: criterion.id,
+        status: 'NOT_SATISFIED',
+        observation: 'Corner tips miss by a wide gap',
+        evidenceAvailability: 'CLEAR',
+        featureVisible: true,
+        evidenceSufficient: true,
+        supportingObservation: 'Upper corner tip sits several millimeters left of the lower tip',
+        evaluable: true,
+      },
+      criterion,
+    );
+    expect(out.status).toBe('NOT_SATISFIED');
   });
 });

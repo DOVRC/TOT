@@ -60,12 +60,16 @@ function deriveOverallStatus(
   criteria: Array<{ status: CriterionAssessmentStatus }>,
   insufficientEvidence: boolean,
 ): PracticeFeedback['overallStatus'] {
-  if (insufficientEvidence) return 'abstain';
-  if (criteria.some((c) => c.status === 'INSUFFICIENT_EVIDENCE')) return 'abstain';
-  if (criteria.every((c) => c.status === 'SATISFIED' || c.status === 'NOT_APPLICABLE')) {
-    return 'pass';
-  }
-  if (criteria.some((c) => c.status === 'NOT_SATISFIED')) return 'needs_work';
+  const hasFail = criteria.some((c) => c.status === 'NOT_SATISFIED');
+  const hasInsufficient = criteria.some((c) => c.status === 'INSUFFICIENT_EVIDENCE');
+  const allPassOrNa = criteria.every(
+    (c) => c.status === 'SATISFIED' || c.status === 'NOT_APPLICABLE',
+  );
+  // Prefer needs_work when any criterion clearly fails — do not let a single
+  // insufficient row mask explicit error detection on other criteria.
+  if (hasFail) return 'needs_work';
+  if (allPassOrNa) return 'pass';
+  if (insufficientEvidence || hasInsufficient) return 'abstain';
   return 'abstain';
 }
 
