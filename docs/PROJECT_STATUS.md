@@ -78,7 +78,7 @@ Last updated: 2026-11-30 (Production Firebase Hosting deploy verified)
 
 - Production attestation uses **reCAPTCHA Enterprise** (`ReCaptchaEnterpriseProvider`).
 - Debug token activation is **not** enabled in production builds.
-- Previously exposed localhost debug token: **human must revoke** in Firebase Console → App Check → Manage debug tokens (see `docs/APPCHECK_DEBUG_TOKENS.md`). Revocation does not affect production reCAPTCHA attestation.
+- Previously exposed localhost debug token: **DEVELOPER-CONFIRMED REVOKED** (2026-11-30). Do not recreate, expose, or reuse that token. See `docs/APPCHECK_DEBUG_TOKENS.md`. Revocation does not affect production reCAPTCHA attestation.
 
 ## Quality gates (pre-deploy / local)
 
