@@ -320,6 +320,34 @@ export function MasterStudioPage() {
     }
   }
 
+  async function finalizeManuallyAuthoredCard() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { buildManuallyAuthoredSkillCard } = await import('../services/master/manual-card');
+      const card = buildManuallyAuthoredSkillCard(currentDraft);
+      await persist({
+        ...currentDraft,
+        synthesizedCard: card,
+        cardHumanApproved: false,
+        stage: 'card_review',
+        updatedAt: new Date().toISOString(),
+      });
+      setSynthesisMeta({
+        latencyMs: 0,
+        actualSource: 'UNKNOWN',
+        validationStatus: 'MANUALLY_AUTHORED',
+      });
+      setStatusNote(
+        'Skill Card assembled locally as MANUALLY_AUTHORED. This is not Gemini cloud synthesis.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Manual finalization failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function approveCard() {
     if (!currentDraft.synthesizedCard) return;
     const approvedCard = {
@@ -890,6 +918,22 @@ export function MasterStudioPage() {
             {busy ? <LoaderCircle className="animate-spin" size={16} /> : null}
             Generate Skill Card
           </button>
+          <div className="rounded-xl bg-[var(--surface)] p-4 space-y-2">
+            <p className="text-sm font-medium">Resilience: manual finalization</p>
+            <p className="text-xs muted">
+              If cloud synthesis fails (for example App Check 403), assemble a Skill Card from
+              approved observations and draft steps. Origin is labeled{' '}
+              <code>MANUALLY_AUTHORED</code> — never presented as successful Gemini cloud synthesis.
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-xl bg-[var(--surface-strong)] px-4 py-2 text-sm disabled:opacity-60"
+              onClick={() => void finalizeManuallyAuthoredCard()}
+            >
+              Finalize Skill Card manually (MANUALLY_AUTHORED)
+            </button>
+          </div>
         </section>
       ) : null}
 
@@ -897,7 +941,9 @@ export function MasterStudioPage() {
         <section className="panel space-y-4 rounded-2xl p-6">
           <h2 className="font-display text-3xl">Skill Card review</h2>
           <p className="text-sm muted">
-            Unreviewed AI output remains a draft. Final human approval is required before sharing.
+            {draft.synthesizedCard.description.includes('MANUALLY_AUTHORED')
+              ? 'Manually authored card — not cloud-synthesized. Confirm criteria, then approve.'
+              : 'Unreviewed AI output remains a draft. Final human approval is required before sharing.'}
           </p>
           <SkillCardViewer skill={draft.synthesizedCard} />
           <button
