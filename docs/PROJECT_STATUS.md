@@ -1,6 +1,6 @@
 # Project Status — TOT
 
-Last updated: 2026-11-30 (ITERATION_009 security closure / Ask TOT / demo readiness)
+Last updated: 2026-11-30 (ITERATION_010 product polish / rules allowlist / demo UX)
 
 ## Firebase project
 
