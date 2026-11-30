@@ -30,8 +30,9 @@ export function SettingsPage() {
         <h2 className="font-display text-2xl">Account (Firebase Authentication)</h2>
         <p className="text-sm muted">
           Sign-in is optional for Master Studio drafts and Apprentice practice. Local skills remain
-          usable while signed out. Cloud publication will require Auth later; skill APIs are still
-          501.
+          usable while signed out. Publishing Skill Card metadata to Firestore requires Google
+          Auth. Backend skill HTTP routes remain explicit 501 — publication uses the client
+          Firestore path.
         </p>
         {authState.status === 'signed_in' ? (
           <p className="text-sm">
@@ -50,6 +51,9 @@ export function SettingsPage() {
             Auth error{authState.code ? ` (${authState.code})` : ''}: {authState.message}
             {authState.code === 'auth/operation-not-allowed'
               ? ' — Google provider may be disabled in Firebase Console (human action).'
+              : ''}
+            {authState.code === 'auth/popup-blocked'
+              ? ' — Allow popups for this origin in Google Chrome, or retry; TOT falls back to redirect sign-in when popups are blocked.'
               : ''}
           </p>
         ) : null}
